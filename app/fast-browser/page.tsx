@@ -267,11 +267,12 @@ export default function FastBrowserPage() {
     };
 
     window.addEventListener('scroll', onScrollCheck, { passive: true });
+    onScrollCheck();
     return () => {
       obs.disconnect();
       window.removeEventListener('scroll', onScrollCheck);
     };
-  }, [news.length]);
+  }, [news]);
 
   async function handleDelete(table: 'news_posts' | 'events', id: string) {
     const { error } = await supabase.from(table).delete().eq('id', id);

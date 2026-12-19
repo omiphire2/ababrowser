@@ -24,3 +24,42 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+
+/* ABA Fast Browser scroll-focus media zoom */
+@layer components {
+  .feed-row {
+    background-color: color-mix(in srgb, #080d07 calc((1 - var(--focus, 0)) * 100%), #141f12);
+    border-color: color-mix(in srgb, #24321e calc((1 - var(--focus, 0)) * 100%), #b5cf8a);
+    box-shadow: 0 calc(var(--focus, 0) * 18px) calc(var(--focus, 0) * 36px) rgba(0, 0, 0, calc(0.25 + var(--focus, 0) * 0.55));
+  }
+
+  .feed-media {
+    width: calc(96px + var(--focus, 0) * (100% - 96px));
+    height: calc(64px + var(--focus, 0) * 184px);
+    transition: width 150ms ease-out, height 150ms ease-out, border-color 150ms ease-out;
+  }
+
+  @media (min-width: 640px) {
+    .feed-media {
+      width: calc(112px + var(--focus, 0) * (100% - 112px));
+      height: calc(80px + var(--focus, 0) * 196px);
+    }
+  }
+
+  .feed-media-img {
+    transform: scale(calc(1 + var(--focus, 0) * 0.08));
+    transition: transform 160ms ease-out;
+  }
+
+  .feed-row[data-in-view="0"] .feed-media,
+  .feed-row[data-in-view="0"] .feed-media-img {
+    transition: none !important;
+  }
+
+  .feed-title {
+    font-size: calc(13.5px + var(--focus, 0) * 3.5px);
+    font-weight: calc(700 + var(--focus, 0) * 100);
+    color: #ffffff;
+  }
+}
