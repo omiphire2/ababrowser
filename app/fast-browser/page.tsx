@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
 import {
@@ -17,6 +17,144 @@ import {
   ChevronRight,
   Video,
 } from 'lucide-react';
+
+function ChannelFeedRow({
+  item,
+  profilesMap,
+  userId,
+  onDelete,
+}: {
+  item: any;
+  profilesMap: Record<string, any>;
+  userId: string | null;
+  onDelete: (table: 'news_posts' | 'events', id: string) => void;
+}) {
+  const rowRef = useRef<HTMLElement | null>(null);
+  const [inFocus, setInFocus] = useState(false);
+
+  useEffect(() => {
+    const el = rowRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        setInFocus(Boolean(entry?.isIntersecting && entry.intersectionRatio >= 0.55));
+      },
+      { threshold: [0, 0.55, 0.85], rootMargin: '-14% 0px -14% 0px' }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  const isVerified = item.status === 'approved';
+  const canDelete = Boolean(userId && userId === item.author_id);
+  const authorProf = item.author_id ? profilesMap[item.author_id] : null;
+  const photoCount = Math.max(
+    Array.isArray(item.gallery_urls) ? item.gallery_urls.length : 0,
+    item.image_url ? 1 : 0
+  );
+
+  return (
+    <article
+      ref={rowRef}
+      className={`group flex items-start gap-3 p-3 rounded-2xl border transition-all duration-300 ${
+        inFocus
+          ? 'bg-slate-900/95 border-blue-400/50 shadow-lg shadow-blue-950/40'
+          : 'bg-slate-900/65 border-white/10 hover:border-white/20'
+      }`}
+    >
+      <Link
+        href={`/fast-browser/news/${item.id}`}
+        className={`relative shrink-0 w-24 h-16 sm:w-28 sm:h-20 rounded-xl overflow-hidden bg-slate-950 border transition-all duration-300 flex items-center justify-center ${
+          inFocus
+            ? 'scale-105 brightness-110 contrast-105 ring-2 ring-blue-400/70 border-blue-300/60'
+            : 'scale-100 brightness-90 border-white/10 group-hover:brightness-105'
+        }`}
+      >
+        {item.video_url ? (
+          <>
+            <video src={item.video_url} muted playsInline preload="metadata" className="w-full h-full object-cover" />
+            <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-black/75 text-[9px] font-semibold text-white">
+              <Video className="w-2.5 h-2.5" /> Clip
+            </span>
+          </>
+        ) : item.image_url ? (
+          <>
+            <img src={item.image_url} alt={item.title} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+            {photoCount > 1 && (
+              <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-black/75 text-[9px] font-semibold text-white">
+                <Images className="w-2.5 h-2.5" /> {photoCount}
+              </span>
+            )}
+          </>
+        ) : (
+          <Newspaper className="w-5 h-5 text-slate-500" />
+        )}
+      </Link>
+
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+          <div className="flex items-center gap-1.5 min-w-0">
+            {isVerified ? (
+              <span className="inline-flex items-center gap-0.5 text-emerald-300 font-medium shrink-0">
+                <BadgeCheck className="w-3 h-3" /> Verified
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-0.5 text-amber-300 font-medium shrink-0">
+                <AlertCircle className="w-3 h-3" /> Unverified
+              </span>
+            )}
+            <span className="truncate">
+              {item.author_id ? (
+                <Link
+                  href={authorProf?.username ? `/fast-browser/u/${authorProf.username}` : `/fast-browser/u/id/${item.author_id}`}
+                  className="text-blue-300 hover:underline"
+                >
+                  {authorProf?.username ? `@${authorProf.username}` : authorProf?.full_name || item.author_name || 'User'}
+                </Link>
+              ) : (
+                item.author_name || 'Community'
+              )}
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1 shrink-0">
+            <Clock className="w-3 h-3" />
+            {new Date(item.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+          </span>
+        </div>
+
+        <Link href={`/fast-browser/news/${item.id}`} className="block">
+          <h3
+            className={`leading-snug line-clamp-2 transition-all duration-300 ${
+              inFocus ? 'text-sm sm:text-[15px] font-extrabold text-white' : 'text-[13px] sm:text-sm font-bold text-slate-100'
+            }`}
+          >
+            {item.title}
+          </h3>
+        </Link>
+
+        <div className="flex items-center justify-between gap-2 pt-0.5">
+          <div className="flex items-center gap-2 min-w-0 text-[11px] text-slate-400">
+            {item.location && (
+              <span className="inline-flex items-center gap-0.5 text-emerald-300/90 truncate">
+                <MapPin className="w-3 h-3 shrink-0" /> {item.location}
+              </span>
+            )}
+            <Link href={`/fast-browser/news/${item.id}`} className="text-blue-400 hover:text-blue-300 inline-flex items-center gap-0.5 font-medium shrink-0">
+              Read <ChevronRight className="w-3 h-3" />
+            </Link>
+          </div>
+
+          {canDelete && (
+            <button type="button" onClick={() => onDelete('news_posts', item.id)} className="text-red-400 hover:text-red-300 text-[11px] inline-flex items-center gap-0.5 shrink-0">
+              <Trash2 className="w-3 h-3" /> Delete
+            </button>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
 
 export default function FastBrowserPage() {
   const [settings, setSettings] = useState<any>(null);
@@ -100,24 +238,15 @@ export default function FastBrowserPage() {
         </div>
       </header>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8 space-y-6">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 space-y-6">
         {msg && <div className="bg-blue-950/60 border border-blue-700/50 text-blue-200 px-4 py-2 rounded-xl text-sm">{msg}</div>}
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:hidden">
-          <a href="#news" className="shrink-0 px-4 py-2 rounded-full text-xs font-semibold bg-blue-600/20 text-blue-300 border border-blue-500/30 flex items-center gap-1.5">
-            <Newspaper className="w-3.5 h-3.5" /> Latest News
-          </a>
-          <a href="#events" className="shrink-0 px-4 py-2 rounded-full text-xs font-semibold bg-emerald-600/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5" /> Occasions
-          </a>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-          <section id="news" className="lg:col-span-2 space-y-5 scroll-mt-20">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-7 items-start">
+          <section className="lg:col-span-2 space-y-3">
             <div className="flex items-center justify-between">
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2">
-                <Newspaper className="w-5 h-5 sm:w-6 sm:h-6 text-blue-400" /> News Feed
-              </h1>
+              <h2 className="text-base sm:text-lg font-bold tracking-tight flex items-center gap-2">
+                <Newspaper className="w-4 h-4 text-blue-400" /> News Feed
+              </h2>
               <span className="text-xs text-slate-400 font-medium">{news.length} {news.length === 1 ? 'story' : 'stories'}</span>
             </div>
 
@@ -129,107 +258,23 @@ export default function FastBrowserPage() {
               </div>
             )}
 
-            <div className="space-y-5">
-              {news.map((item) => {
-                const isVerified = item.status === 'approved';
-                const canDelete = user && user.id === item.author_id;
-                const authorProf = item.author_id ? profilesMap[item.author_id] : null;
-                const photoCount = Math.max(
-                  Array.isArray(item.gallery_urls) ? item.gallery_urls.length : 0,
-                  item.image_url ? 1 : 0
-                );
-
-                return (
-                  <article key={item.id} className="group bg-slate-900/70 border border-white/10 hover:border-blue-500/30 transition rounded-3xl overflow-hidden shadow-xl shadow-black/20">
-                    {item.video_url ? (
-                      <div className="relative bg-black border-b border-white/5">
-                        <video src={item.video_url} controls playsInline className="w-full max-h-80 object-contain" />
-                        <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/70 text-white">
-                          <Video className="w-3.5 h-3.5" /> Video
-                        </span>
-                      </div>
-                    ) : (
-                      item.image_url && (
-                        <Link href={`/fast-browser/news/${item.id}`} className="block relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden bg-slate-950">
-                          <img src={item.image_url} alt={item.title} className="w-full h-full object-cover group-hover:scale-[1.02] transition duration-500" />
-                          <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-900/90 to-transparent" />
-                          {photoCount > 1 && (
-                            <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-black/70 backdrop-blur text-white">
-                              <Images className="w-3.5 h-3.5" /> {photoCount} photos
-                            </span>
-                          )}
-                        </Link>
-                      )
-                    )}
-
-                    <div className="p-4 sm:p-6 space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-                        <div className="flex flex-wrap items-center gap-2">
-                          {item.author_id ? (
-                            <Link
-                              href={authorProf?.username ? `/fast-browser/u/${authorProf.username}` : `/fast-browser/u/id/${item.author_id}`}
-                              className="font-medium text-blue-300 hover:underline"
-                            >
-                              {authorProf?.full_name || item.author_name || 'User'}{authorProf?.username ? ` (@${authorProf.username})` : ''}
-                            </Link>
-                          ) : (
-                            <span className="font-medium text-slate-200">{item.is_admin_post ? 'Admin' : item.author_name || 'Community'}</span>
-                          )}
-                          {isVerified ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium">
-                              <BadgeCheck className="w-3 h-3" /> Verified
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-medium">
-                              <AlertCircle className="w-3 h-3" /> Unverified
-                            </span>
-                          )}
-                          {item.location && (
-                            <span className="inline-flex items-center gap-1 text-slate-300">
-                              <MapPin className="w-3 h-3 text-emerald-400" /> {item.location}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <span className="inline-flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            {new Date(item.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                          </span>
-                          {canDelete && (
-                            <button onClick={() => handleDelete('news_posts', item.id)} className="text-red-400 hover:text-red-300 inline-flex items-center gap-1">
-                              <Trash2 className="w-3.5 h-3.5" /> Delete
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      <Link href={`/fast-browser/news/${item.id}`} className="block group/title">
-                        <h2 className="text-lg sm:text-xl font-bold leading-snug tracking-tight text-white group-hover/title:text-blue-400 transition">
-                          {item.title}
-                        </h2>
-                      </Link>
-
-                      <p className="text-slate-300 text-sm sm:text-[15px] leading-relaxed line-clamp-3">
-                        {item.content}
-                      </p>
-
-                      <Link
-                        href={`/fast-browser/news/${item.id}`}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-blue-400 hover:text-blue-300 pt-1"
-                      >
-                        Read full story <ChevronRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </div>
-                  </article>
-                );
-              })}
+            <div className="space-y-2.5">
+              {news.map((item) => (
+                <ChannelFeedRow
+                  key={item.id}
+                  item={item}
+                  profilesMap={profilesMap}
+                  userId={user?.id || null}
+                  onDelete={handleDelete}
+                />
+              ))}
             </div>
           </section>
 
-          <aside id="events" className="space-y-5 scroll-mt-20">
+          <aside id="events" className="space-y-4 scroll-mt-20">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2">
-                <Calendar className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-400" /> Occasions
+              <h2 className="text-base sm:text-lg font-bold tracking-tight flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-emerald-400" /> Occasions
               </h2>
               <span className="text-xs text-slate-400 font-medium">{events.length} upcoming</span>
             </div>
@@ -240,32 +285,32 @@ export default function FastBrowserPage() {
               </div>
             )}
 
-            <div className="space-y-4">
+            <div className="space-y-3">
               {events.map((ev) => {
                 const isVerified = ev.status === 'approved';
                 const canDelete = user && user.id === ev.author_id;
                 const orgProf = ev.author_id ? profilesMap[ev.author_id] : null;
                 return (
-                  <div key={ev.id} className="bg-slate-900/70 border border-white/10 rounded-3xl overflow-hidden shadow-lg shadow-black/20">
+                  <div key={ev.id} className="bg-slate-900/70 border border-white/10 rounded-2xl overflow-hidden shadow-lg shadow-black/20">
                     {ev.video_url ? (
                       <div className="bg-black">
-                        <video src={ev.video_url} controls playsInline className="w-full max-h-56 object-contain" />
+                        <video src={ev.video_url} controls playsInline className="w-full max-h-44 object-contain" />
                       </div>
                     ) : (
                       ev.image_url && (
-                        <div className="aspect-[16/10] w-full overflow-hidden bg-slate-950">
+                        <div className="h-32 w-full overflow-hidden bg-slate-950">
                           <img src={ev.image_url} alt={ev.title} className="w-full h-full object-cover" />
                         </div>
                       )
                     )}
-                    <div className="p-4 space-y-2.5">
+                    <div className="p-3.5 space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         {isVerified ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium">
                             <BadgeCheck className="w-3 h-3" /> Verified
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] bg-amber-500/15 text-amber-300 border border-amber-500/30 font-medium">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] bg-amber-500/15 text-amber-300 border border-amber-500/30 font-medium">
                             <AlertCircle className="w-3 h-3" /> Unverified
                           </span>
                         )}
@@ -275,7 +320,7 @@ export default function FastBrowserPage() {
                           </button>
                         )}
                       </div>
-                      <h3 className="font-bold text-base sm:text-lg leading-snug">{ev.title}</h3>
+                      <h3 className="font-bold text-sm leading-snug">{ev.title}</h3>
                       {ev.author_id && (
                         <Link
                           href={orgProf?.username ? `/fast-browser/u/${orgProf.username}` : `/fast-browser/u/id/${ev.author_id}`}
@@ -284,8 +329,8 @@ export default function FastBrowserPage() {
                           {orgProf?.username ? `@${orgProf.username}` : 'View Profile'}
                         </Link>
                       )}
-                      <p className="text-slate-300 text-sm leading-relaxed">{ev.description}</p>
-                      <div className="pt-2 space-y-1.5 border-t border-white/5 text-xs text-slate-400">
+                      <p className="text-slate-300 text-xs leading-relaxed line-clamp-2">{ev.description}</p>
+                      <div className="pt-2 space-y-1 border-t border-white/5 text-[11px] text-slate-400">
                         <div className="flex items-center gap-1.5">
                           <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> <span className="truncate">{ev.location}</span>
                         </div>
