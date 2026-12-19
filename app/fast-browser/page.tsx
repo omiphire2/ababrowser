@@ -51,17 +51,13 @@ function ChannelFeedRow({
   item,
   profilesMap,
   userId,
-  isSpotlight,
   registerRow,
-  onSelect,
   onDelete,
 }: {
   item: any;
   profilesMap: Record<string, any>;
   userId: string | null;
-  isSpotlight: boolean;
   registerRow: (id: string, el: HTMLElement | null) => void;
-  onSelect: (id: string) => void;
   onDelete: (table: 'news_posts' | 'events', id: string) => void;
 }) {
   const id = String(item.id);
@@ -77,21 +73,12 @@ function ChannelFeedRow({
     <article
       ref={(el) => registerRow(id, el)}
       data-feed-id={id}
-      onClick={() => onSelect(id)}
-      style={{ overflowAnchor: 'none' }}
-      className={`group rounded-2xl border transition-all duration-300 ease-out overflow-hidden ${
-        isSpotlight
-          ? 'bg-[#121c11] border-[#9bb572]/90 shadow-2xl shadow-black/80 p-3.5 space-y-3'
-          : 'bg-[#080d07] border-[#24321e] hover:border-[#4b6138] p-3 flex items-start gap-3 opacity-90'
-      }`}
+      style={{ '--focus': 0 } as React.CSSProperties}
+      className="feed-row group rounded-2xl border bg-[#080d07] border-[#24321e] p-3 flex flex-col sm:flex-row items-stretch sm:items-start gap-3 transition-[border-color,background-color] duration-150"
     >
       <Link
         href={`/fast-browser/news/${item.id}`}
-        className={`relative block rounded-xl overflow-hidden bg-black border transition-all duration-300 ease-out shrink-0 ${
-          isSpotlight
-            ? 'w-full h-60 sm:h-72 ring-2 ring-[#a9c47e]/85 border-[#a9c47e]/80'
-            : 'w-24 h-16 sm:w-28 sm:h-20 border-[#2b3b24] flex items-center justify-center'
-        }`}
+        className="feed-media relative block rounded-xl overflow-hidden bg-black border border-[#2b3b24] shrink-0 w-24 h-16 sm:w-28 sm:h-20"
       >
         {item.video_url ? (
           <>
@@ -100,12 +87,10 @@ function ChannelFeedRow({
               muted
               playsInline
               preload="metadata"
-              className={`w-full h-full object-cover transition-transform duration-500 ease-out ${
-                isSpotlight ? 'scale-105' : 'scale-100 group-hover:scale-105'
-              }`}
+              className="feed-media-img w-full h-full object-cover"
             />
-            <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-black/85 text-[10px] font-semibold text-white border border-white/20">
-              <Video className="w-3 h-3" /> Clip
+            <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-black/85 text-[9px] font-semibold text-white border border-white/20">
+              <Video className="w-2.5 h-2.5" /> Clip
             </span>
           </>
         ) : item.image_url ? (
@@ -113,13 +98,11 @@ function ChannelFeedRow({
             <img
               src={item.image_url}
               alt={item.title}
-              className={`w-full h-full object-cover transition-transform duration-500 ease-out ${
-                isSpotlight ? 'scale-105' : 'scale-100 group-hover:scale-105'
-              }`}
+              className="feed-media-img w-full h-full object-cover"
             />
             {photoCount > 1 && (
-              <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-black/85 text-[10px] font-semibold text-white border border-white/20">
-                <Images className="w-3 h-3" /> {photoCount}
+              <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-black/85 text-[9px] font-semibold text-white border border-white/20">
+                <Images className="w-2.5 h-2.5" /> {photoCount}
               </span>
             )}
           </>
@@ -163,22 +146,10 @@ function ChannelFeedRow({
         </div>
 
         <Link href={`/fast-browser/news/${item.id}`} className="block">
-          <h3
-            className={`leading-snug transition-all duration-300 ${
-              isSpotlight
-                ? 'text-base sm:text-lg font-extrabold text-white'
-                : 'text-[13px] sm:text-sm font-bold text-white/95 line-clamp-2'
-            }`}
-          >
+          <h3 className="feed-title leading-snug text-[13px] sm:text-sm font-bold text-white/95 line-clamp-2">
             {item.title}
           </h3>
         </Link>
-
-        {isSpotlight && item.content && (
-          <p className="text-xs sm:text-sm text-[#dce5d1] line-clamp-3 leading-relaxed">
-            {item.content}
-          </p>
-        )}
 
         <div className="flex items-center justify-between gap-2 pt-0.5">
           <div className="flex items-center gap-2 min-w-0 text-[11px] text-[#b4c2a3]">
@@ -198,10 +169,7 @@ function ChannelFeedRow({
           {canDelete && (
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete('news_posts', item.id);
-              }}
+              onClick={() => onDelete('news_posts', item.id)}
               className="text-[#f29b9b] hover:text-white text-[11px] inline-flex items-center gap-0.5 shrink-0"
             >
               <Trash2 className="w-3 h-3" /> Delete
@@ -219,7 +187,6 @@ export default function FastBrowserPage() {
   const [profilesMap, setProfilesMap] = useState<Record<string, any>>({});
   const [user, setUser] = useState<any>(null);
   const [msg, setMsg] = useState('');
-  const [spotlightId, setSpotlightId] = useState<string | null>(null);
   const rowElsRef = useRef>(new Map());
   const rafRef = useRef<number | null>(null);
 
@@ -257,45 +224,42 @@ export default function FastBrowserPage() {
   }, []);
 
   useEffect(() => {
-    const updateSpotlight = () => {
+    const updateScrollFocus = () => {
       rafRef.current = null;
-      const targetY = window.innerHeight * 0.36;
-      let bestId: string | null = null;
-      let bestDist = Infinity;
+      const vh = window.innerHeight || 800;
+      const centerTarget = vh * 0.46;
+      const radius = vh * 0.34;
 
-      rowElsRef.current.forEach((el, id) => {
+      rowElsRef.current.forEach((el) => {
         const rect = el.getBoundingClientRect();
-        if (rect.bottom < 64 || rect.top > window.innerHeight - 40) return;
-        const center = rect.top + rect.height * 0.45;
-        const dist = Math.abs(center - targetY);
-        if (dist < bestDist) {
-          bestDist = dist;
-          bestId = id;
+        if (rect.bottom < 0 || rect.top > vh) {
+          el.style.setProperty('--focus', '0');
+          return;
         }
+        const rowCenter = rect.top + rect.height * 0.5;
+        const dist = Math.abs(rowCenter - centerTarget);
+        const raw = Math.max(0, 1 - dist / radius);
+        const eased = raw * raw * (3 - 2 * raw);
+        el.style.setProperty('--focus', eased.toFixed(3));
       });
-
-      if (bestId) {
-        setSpotlightId((prev) => (prev === bestId ? prev : bestId));
-      }
     };
 
-    const onScroll = () => {
+    const onScrollOrResize = () => {
       if (rafRef.current == null) {
-        rafRef.current = window.requestAnimationFrame(updateSpotlight);
+        rafRef.current = window.requestAnimationFrame(updateScrollFocus);
       }
     };
 
-    const timer = window.setTimeout(updateSpotlight, 120);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
+    const timer = window.setTimeout(updateScrollFocus, 80);
+    window.addEventListener('scroll', onScrollOrResize, { passive: true });
+    window.addEventListener('resize', onScrollOrResize, { passive: true });
     return () => {
       window.clearTimeout(timer);
       if (rafRef.current != null) window.cancelAnimationFrame(rafRef.current);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('scroll', onScrollOrResize);
+      window.removeEventListener('resize', onScrollOrResize);
     };
   }, [news.length]);
-
 
   async function handleDelete(table: 'news_posts' | 'events', id: string) {
     const { error } = await supabase.from(table).delete().eq('id', id);
@@ -370,9 +334,7 @@ export default function FastBrowserPage() {
                   item={item}
                   profilesMap={profilesMap}
                   userId={user?.id || null}
-                  isSpotlight={spotlightId === String(item.id)}
                   registerRow={registerRow}
-                  onSelect={setSpotlightId}
                   onDelete={handleDelete}
                 />
               ))}
