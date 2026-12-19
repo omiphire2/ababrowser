@@ -177,21 +177,38 @@ function FeaturedNewsSlider({
 
             return (
               <div key={slide.id} className="relative w-full h-44 sm:h-52 shrink-0 bg-[#070c06]">
-                {/* Full background media */}
+                {/* Full background media with blurred ambient fill + uncropped foreground */}
                 {slide.video_url ? (
-                  <video
-                    src={slide.video_url}
-                    muted
-                    playsInline
-                    preload="metadata"
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
+                  <>
+                    <video
+                      src={slide.video_url}
+                      muted
+                      playsInline
+                      preload="metadata"
+                      className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-45 pointer-events-none"
+                    />
+                    <video
+                      src={slide.video_url}
+                      muted
+                      playsInline
+                      preload="metadata"
+                      className="relative z-[1] w-full h-full object-contain"
+                    />
+                  </>
                 ) : slide.image_url ? (
-                  <img
-                    src={slide.image_url}
-                    alt={slide.title}
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
+                  <>
+                    <img
+                      src={slide.image_url}
+                      alt=""
+                      aria-hidden="true"
+                      className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-45 pointer-events-none"
+                    />
+                    <img
+                      src={slide.image_url}
+                      alt={slide.title}
+                      className="relative z-[1] w-full h-full object-contain"
+                    />
+                  </>
                 ) : (
                   <div className="absolute inset-0 flex items-center justify-center bg-[#0d150c]">
                     <Newspaper className="w-10 h-10 text-[#697e4e]" />
@@ -329,7 +346,7 @@ function ChannelFeedRow({
                 muted
                 playsInline
                 preload="metadata"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain p-0.5"
               />
               <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-black/85 text-[9px] font-semibold text-white border border-white/20">
                 <Video className="w-2.5 h-2.5" /> Clip
@@ -340,7 +357,7 @@ function ChannelFeedRow({
               <img
                 src={item.image_url}
                 alt={item.title}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain p-0.5"
               />
               {photoCount > 1 && (
                 <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-black/85 text-[9px] font-semibold text-white border border-white/20">
@@ -631,7 +648,7 @@ export default function FastBrowserPage() {
                     ) : (
                       ev.image_url && (
                         <div className="h-32 w-full overflow-hidden bg-black">
-                          <img src={ev.image_url} alt={ev.title} className="w-full h-full object-cover" />
+                          <img src={ev.image_url} alt={ev.title} className="w-full h-full object-contain bg-black" />
                         </div>
                       )
                     )}
