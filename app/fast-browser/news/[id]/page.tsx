@@ -6,6 +6,22 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { ArrowLeft, BadgeCheck, AlertCircle, Clock, Trash2, Images, MapPin, User } from 'lucide-react';
 
+
+function buildPostShareUrl(post: any, authorProfile: any) {
+  if (typeof window === 'undefined' || !post?.id) return '';
+  const uname = (authorProfile?.username || post.author_name || 'user')
+    .toString()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '');
+  const titleSlug = (post.title || 'story')
+    .toString()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 36);
+  return `${window.location.origin}/fast-browser/news/${post.id}?by=${encodeURIComponent(uname)}&t=${encodeURIComponent(titleSlug)}`;
+}
+
 export default function NewsDetailPage() {
   return (
     <Suspense
