@@ -174,10 +174,10 @@ function FeaturedNewsSlider({
             );
 
             return (
-              <div key={slide.id} className="w-full shrink-0 p-4 space-y-3.5">
+              <div key={slide.id} className="w-full shrink-0 p-3 space-y-2">
                 <Link
                   href={`/fast-browser/news/${slide.id}`}
-                  className="relative block w-full h-52 sm:h-64 rounded-2xl overflow-hidden bg-black border border-[#374b2e]"
+                  className="relative block w-full h-28 sm:h-32 rounded-xl overflow-hidden bg-black border border-[#374b2e]"
                 >
                   {slide.video_url ? (
                     <>
@@ -256,11 +256,11 @@ function FeaturedNewsSlider({
                 </div>
 
                 <Link href={`/fast-browser/news/${slide.id}`} className="block space-y-1">
-                  <h1 className="text-lg sm:text-xl font-extrabold text-white leading-snug">
+                  <h1 className="text-sm sm:text-base font-extrabold text-white leading-snug line-clamp-1">
                     {slide.title}
                   </h1>
                   {slide.content && (
-                    <p className="text-xs sm:text-sm text-[#dce5d1] line-clamp-2 leading-relaxed">
+                    <p className="text-[11px] sm:text-xs text-[#dce5d1] line-clamp-1 leading-snug">
                       {slide.content}
                     </p>
                   )}
@@ -272,7 +272,7 @@ function FeaturedNewsSlider({
       </div>
 
       {slides.length > 1 && (
-        <div className="px-4 pb-3 flex items-center justify-center gap-1.5 overflow-x-auto">
+        <div className="px-3 pb-2 flex items-center justify-center gap-1.5 overflow-x-auto">
           {slides.map((s, i) => (
             <button
               key={s.id}
