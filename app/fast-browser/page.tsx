@@ -18,6 +18,35 @@ import {
   Video,
 } from 'lucide-react';
 
+function AuthorAvatar({
+  profile,
+  fallbackName,
+}: {
+  profile: any;
+  fallbackName?: string;
+}) {
+  const label = (profile?.username || profile?.full_name || fallbackName || 'A')
+    .trim()
+    .charAt(0)
+    .toUpperCase();
+
+  if (profile?.avatar_url) {
+    return (
+      <img
+        src={profile.avatar_url}
+        alt={profile?.username || fallbackName || 'Poster'}
+        className="w-4 h-4 rounded-full object-cover ring-1 ring-emerald-400/50 shrink-0"
+      />
+    );
+  }
+
+  return (
+    <span className="w-4 h-4 rounded-full bg-emerald-950 text-emerald-300 ring-1 ring-emerald-500/40 text-[9px] font-bold inline-flex items-center justify-center shrink-0">
+      {label}
+    </span>
+  );
+}
+
 function ChannelFeedRow({
   item,
   profilesMap,
@@ -59,41 +88,56 @@ function ChannelFeedRow({
       ref={rowRef}
       className={`group flex items-start gap-3 p-3 rounded-2xl border transition-all duration-300 ${
         inFocus
-          ? 'bg-slate-900/95 border-blue-400/50 shadow-lg shadow-blue-950/40'
-          : 'bg-slate-900/65 border-white/10 hover:border-white/20'
+          ? 'bg-[#091b13]/95 border-emerald-400/55 shadow-lg shadow-emerald-950/60'
+          : 'bg-[#06110c]/85 border-emerald-950/90 hover:border-emerald-800/70'
       }`}
     >
+      {/* Compact Channels-style media that pops up & zooms automatically on scroll */}
       <Link
         href={`/fast-browser/news/${item.id}`}
-        className={`relative shrink-0 w-24 h-16 sm:w-28 sm:h-20 rounded-xl overflow-hidden bg-slate-950 border transition-all duration-300 flex items-center justify-center ${
+        className={`relative shrink-0 w-24 h-16 sm:w-28 sm:h-20 rounded-xl overflow-hidden bg-[#030806] border transition-all duration-500 ease-out flex items-center justify-center ${
           inFocus
-            ? 'scale-105 brightness-110 contrast-105 ring-2 ring-blue-400/70 border-blue-300/60'
-            : 'scale-100 brightness-90 border-white/10 group-hover:brightness-105'
+            ? '-translate-y-1 scale-110 brightness-110 contrast-105 ring-2 ring-emerald-400/80 border-emerald-300/70 z-10'
+            : 'translate-y-0 scale-100 brightness-90 border-emerald-900/60 group-hover:brightness-105'
         }`}
       >
         {item.video_url ? (
           <>
-            <video src={item.video_url} muted playsInline preload="metadata" className="w-full h-full object-cover" />
-            <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-black/75 text-[9px] font-semibold text-white">
+            <video
+              src={item.video_url}
+              muted
+              playsInline
+              preload="metadata"
+              className={`w-full h-full object-cover transition-transform duration-500 ease-out ${
+                inFocus ? 'scale-110' : 'scale-100 group-hover:scale-105'
+              }`}
+            />
+            <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#030906]/85 text-[9px] font-semibold text-emerald-200 ring-1 ring-emerald-500/30">
               <Video className="w-2.5 h-2.5" /> Clip
             </span>
           </>
         ) : item.image_url ? (
           <>
-            <img src={item.image_url} alt={item.title} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+            <img
+              src={item.image_url}
+              alt={item.title}
+              className={`w-full h-full object-cover transition-transform duration-500 ease-out ${
+                inFocus ? 'scale-115' : 'scale-100 group-hover:scale-105'
+              }`}
+            />
             {photoCount > 1 && (
-              <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-black/75 text-[9px] font-semibold text-white">
+              <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#030906]/85 text-[9px] font-semibold text-emerald-200 ring-1 ring-emerald-500/30">
                 <Images className="w-2.5 h-2.5" /> {photoCount}
               </span>
             )}
           </>
         ) : (
-          <Newspaper className="w-5 h-5 text-slate-500" />
+          <Newspaper className="w-5 h-5 text-emerald-700" />
         )}
       </Link>
 
       <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+        <div className="flex items-center justify-between gap-2 text-[11px] text-emerald-200/65">
           <div className="flex items-center gap-1.5 min-w-0">
             {isVerified ? (
               <span className="inline-flex items-center gap-0.5 text-emerald-300 font-medium shrink-0">
@@ -104,16 +148,17 @@ function ChannelFeedRow({
                 <AlertCircle className="w-3 h-3" /> Unverified
               </span>
             )}
-            <span className="truncate">
+            <span className="inline-flex items-center gap-1 truncate">
+              <AuthorAvatar profile={authorProf} fallbackName={item.author_name} />
               {item.author_id ? (
                 <Link
                   href={authorProf?.username ? `/fast-browser/u/${authorProf.username}` : `/fast-browser/u/id/${item.author_id}`}
-                  className="text-blue-300 hover:underline"
+                  className="text-emerald-300 hover:underline truncate"
                 >
                   {authorProf?.username ? `@${authorProf.username}` : authorProf?.full_name || item.author_name || 'User'}
                 </Link>
               ) : (
-                item.author_name || 'Community'
+                <span className="truncate">{item.author_name || 'Community'}</span>
               )}
             </span>
           </div>
@@ -126,7 +171,7 @@ function ChannelFeedRow({
         <Link href={`/fast-browser/news/${item.id}`} className="block">
           <h3
             className={`leading-snug line-clamp-2 transition-all duration-300 ${
-              inFocus ? 'text-sm sm:text-[15px] font-extrabold text-white' : 'text-[13px] sm:text-sm font-bold text-slate-100'
+              inFocus ? 'text-sm sm:text-[15px] font-extrabold text-white' : 'text-[13px] sm:text-sm font-bold text-emerald-50/95'
             }`}
           >
             {item.title}
@@ -134,19 +179,26 @@ function ChannelFeedRow({
         </Link>
 
         <div className="flex items-center justify-between gap-2 pt-0.5">
-          <div className="flex items-center gap-2 min-w-0 text-[11px] text-slate-400">
+          <div className="flex items-center gap-2 min-w-0 text-[11px] text-emerald-200/65">
             {item.location && (
-              <span className="inline-flex items-center gap-0.5 text-emerald-300/90 truncate">
+              <span className="inline-flex items-center gap-0.5 text-emerald-300 truncate">
                 <MapPin className="w-3 h-3 shrink-0" /> {item.location}
               </span>
             )}
-            <Link href={`/fast-browser/news/${item.id}`} className="text-blue-400 hover:text-blue-300 inline-flex items-center gap-0.5 font-medium shrink-0">
+            <Link
+              href={`/fast-browser/news/${item.id}`}
+              className="text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-0.5 font-medium shrink-0"
+            >
               Read <ChevronRight className="w-3 h-3" />
             </Link>
           </div>
 
           {canDelete && (
-            <button type="button" onClick={() => onDelete('news_posts', item.id)} className="text-red-400 hover:text-red-300 text-[11px] inline-flex items-center gap-0.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onDelete('news_posts', item.id)}
+              className="text-rose-400 hover:text-rose-300 text-[11px] inline-flex items-center gap-0.5 shrink-0"
+            >
               <Trash2 className="w-3 h-3" /> Delete
             </button>
           )}
@@ -202,35 +254,35 @@ export default function FastBrowserPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#070b14] text-white pb-24 sm:pb-12">
-      <header className="sticky top-0 z-20 bg-[#070b14]/85 backdrop-blur-xl border-b border-white/10">
+    <main className="min-h-screen bg-[#030906] text-emerald-50 pb-24 sm:pb-12">
+      <header className="sticky top-0 z-20 bg-[#030906]/90 backdrop-blur-xl border-b border-emerald-950">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2.5 min-w-0">
             {settings?.logo_url ? (
-              <img src={settings.logo_url} alt="Logo" className="h-9 w-9 rounded-xl object-contain bg-white/5 p-0.5 ring-1 ring-white/10" />
+              <img src={settings.logo_url} alt="Logo" className="h-9 w-9 rounded-xl object-contain bg-emerald-950/60 p-0.5 ring-1 ring-emerald-500/25" />
             ) : (
-              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-xs font-extrabold shadow-lg shadow-blue-500/20">
+              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-emerald-600 to-green-900 flex items-center justify-center text-xs font-extrabold shadow-lg shadow-emerald-950">
                 AB
               </div>
             )}
             <div className="truncate">
-              <span className="font-bold text-base sm:text-lg tracking-tight block leading-tight">
+              <span className="font-bold text-base sm:text-lg tracking-tight block leading-tight text-white">
                 {settings?.site_name || 'ABA Browser'}
               </span>
-              <span className="text-[11px] text-blue-400 font-medium block leading-none">Fast Feed</span>
+              <span className="text-[11px] text-emerald-400 font-medium block leading-none">Fast Feed</span>
             </div>
           </Link>
 
           <div className="flex items-center gap-2">
             <Link
               href="/fast-browser/profile"
-              className="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 border border-white/10 transition text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl"
+              className="inline-flex items-center gap-1.5 bg-[#07160f] hover:bg-[#0c2419] border border-emerald-800/60 transition text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl text-emerald-100"
             >
               Profile
             </Link>
             <Link
               href="/fast-browser/submit"
-              className="hidden sm:inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 active:scale-[0.98] transition text-sm font-semibold px-4 py-2 rounded-xl shadow-lg shadow-blue-600/25"
+              className="hidden sm:inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] transition text-sm font-semibold px-4 py-2 rounded-xl shadow-lg shadow-emerald-950 text-white"
             >
               <PlusCircle className="w-4 h-4" /> Post News / Event
             </Link>
@@ -239,22 +291,22 @@ export default function FastBrowserPage() {
       </header>
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 space-y-6">
-        {msg && <div className="bg-blue-950/60 border border-blue-700/50 text-blue-200 px-4 py-2 rounded-xl text-sm">{msg}</div>}
+        {msg && <div className="bg-emerald-950/80 border border-emerald-700/50 text-emerald-200 px-4 py-2 rounded-xl text-sm">{msg}</div>}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-7 items-start">
           <section className="lg:col-span-2 space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-base sm:text-lg font-bold tracking-tight flex items-center gap-2">
-                <Newspaper className="w-4 h-4 text-blue-400" /> News Feed
+              <h2 className="text-base sm:text-lg font-bold tracking-tight flex items-center gap-2 text-white">
+                <Newspaper className="w-4 h-4 text-emerald-400" /> News Feed
               </h2>
-              <span className="text-xs text-slate-400 font-medium">{news.length} {news.length === 1 ? 'story' : 'stories'}</span>
+              <span className="text-xs text-emerald-200/60 font-medium">{news.length} {news.length === 1 ? 'story' : 'stories'}</span>
             </div>
 
             {!news.length && (
-              <div className="bg-slate-900/60 border border-white/10 rounded-3xl p-8 text-center space-y-2">
-                <Sparkles className="w-8 h-8 text-blue-400/70 mx-auto" />
-                <p className="text-slate-300 font-medium">No news yet</p>
-                <p className="text-slate-500 text-sm">Sign in with Gmail to share the first story.</p>
+              <div className="bg-[#06110c]/80 border border-emerald-950 rounded-3xl p-8 text-center space-y-2">
+                <Sparkles className="w-8 h-8 text-emerald-400/70 mx-auto" />
+                <p className="text-emerald-100 font-medium">No news yet</p>
+                <p className="text-emerald-200/50 text-sm">Sign in with Gmail to share the first story.</p>
               </div>
             )}
 
@@ -273,14 +325,14 @@ export default function FastBrowserPage() {
 
           <aside id="events" className="space-y-4 scroll-mt-20">
             <div className="flex items-center justify-between">
-              <h2 className="text-base sm:text-lg font-bold tracking-tight flex items-center gap-2">
+              <h2 className="text-base sm:text-lg font-bold tracking-tight flex items-center gap-2 text-white">
                 <Calendar className="w-4 h-4 text-emerald-400" /> Occasions
               </h2>
-              <span className="text-xs text-slate-400 font-medium">{events.length} upcoming</span>
+              <span className="text-xs text-emerald-200/60 font-medium">{events.length} upcoming</span>
             </div>
 
             {!events.length && (
-              <div className="bg-slate-900/60 border border-white/10 rounded-3xl p-6 text-center text-sm text-slate-400">
+              <div className="bg-[#06110c]/80 border border-emerald-950 rounded-3xl p-6 text-center text-sm text-emerald-200/60">
                 No upcoming occasions posted yet.
               </div>
             )}
@@ -291,14 +343,14 @@ export default function FastBrowserPage() {
                 const canDelete = user && user.id === ev.author_id;
                 const orgProf = ev.author_id ? profilesMap[ev.author_id] : null;
                 return (
-                  <div key={ev.id} className="bg-slate-900/70 border border-white/10 rounded-2xl overflow-hidden shadow-lg shadow-black/20">
+                  <div key={ev.id} className="bg-[#06110c]/85 border border-emerald-950 rounded-2xl overflow-hidden shadow-lg shadow-black/40">
                     {ev.video_url ? (
-                      <div className="bg-black">
+                      <div className="bg-[#020705]">
                         <video src={ev.video_url} controls playsInline className="w-full max-h-44 object-contain" />
                       </div>
                     ) : (
                       ev.image_url && (
-                        <div className="h-32 w-full overflow-hidden bg-slate-950">
+                        <div className="h-32 w-full overflow-hidden bg-[#020705]">
                           <img src={ev.image_url} alt={ev.title} className="w-full h-full object-cover" />
                         </div>
                       )
@@ -315,27 +367,28 @@ export default function FastBrowserPage() {
                           </span>
                         )}
                         {canDelete && (
-                          <button onClick={() => handleDelete('events', ev.id)} className="text-red-400 hover:text-red-300 text-xs inline-flex items-center gap-1">
+                          <button onClick={() => handleDelete('events', ev.id)} className="text-rose-400 hover:text-rose-300 text-xs inline-flex items-center gap-1">
                             <Trash2 className="w-3.5 h-3.5" /> Delete
                           </button>
                         )}
                       </div>
-                      <h3 className="font-bold text-sm leading-snug">{ev.title}</h3>
+                      <h3 className="font-bold text-sm leading-snug text-white">{ev.title}</h3>
                       {ev.author_id && (
                         <Link
                           href={orgProf?.username ? `/fast-browser/u/${orgProf.username}` : `/fast-browser/u/id/${ev.author_id}`}
-                          className="text-xs text-blue-300 hover:underline inline-block"
+                          className="inline-flex items-center gap-1.5 text-xs text-emerald-300 hover:underline"
                         >
-                          {orgProf?.username ? `@${orgProf.username}` : 'View Profile'}
+                          <AuthorAvatar profile={orgProf} fallbackName={ev.author_name} />
+                          <span>{orgProf?.username ? `@${orgProf.username}` : 'View Profile'}</span>
                         </Link>
                       )}
-                      <p className="text-slate-300 text-xs leading-relaxed line-clamp-2">{ev.description}</p>
-                      <div className="pt-2 space-y-1 border-t border-white/5 text-[11px] text-slate-400">
+                      <p className="text-emerald-100/75 text-xs leading-relaxed line-clamp-2">{ev.description}</p>
+                      <div className="pt-2 space-y-1 border-t border-emerald-950 text-[11px] text-emerald-200/65">
                         <div className="flex items-center gap-1.5">
                           <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> <span className="truncate">{ev.location}</span>
                         </div>
                         <div className="flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5 text-blue-400 shrink-0" /> <span>{new Date(ev.event_date).toLocaleString()}</span>
+                          <Calendar className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> <span>{new Date(ev.event_date).toLocaleString()}</span>
                         </div>
                       </div>
                     </div>
@@ -350,7 +403,7 @@ export default function FastBrowserPage() {
       <div className="fixed bottom-5 inset-x-0 flex justify-center sm:hidden z-30 pointer-events-none px-4">
         <Link
           href="/fast-browser/submit"
-          className="pointer-events-auto inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-500 active:scale-95 transition text-white font-semibold text-sm px-6 py-3.5 rounded-full shadow-2xl shadow-blue-600/40 ring-1 ring-white/20"
+          className="pointer-events-auto inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition text-white font-semibold text-sm px-6 py-3.5 rounded-full shadow-2xl shadow-emerald-950/90 ring-1 ring-emerald-300/30"
         >
           <PlusCircle className="w-5 h-5" /> Post News or Event
         </Link>
