@@ -215,6 +215,25 @@ export default function ProfilePage() {
     e.preventDefault();
     if (!user) return;
     setSaving(true);
+
+    const cleanUsername = String(username || '').trim().toLowerCase();
+    if (!cleanUsername) {
+      setMsg('Username is required.');
+      setSaving(false);
+      return;
+    }
+    const { data: taken } = await supabase
+      .from('profiles')
+      .select('id')
+      .ilike('username', cleanUsername)
+      .neq('id', user.id)
+      .limit(1);
+    if (taken && taken.length > 0) {
+      setMsg('That username is already taken. Choose another one.');
+      setSaving(false);
+      return;
+    }
+
     setMsg('');
 
     const cleanUsername = username.trim().toLowerCase().replace(/^@+/, '');
@@ -283,7 +302,7 @@ export default function ProfilePage() {
 
   async function deleteMyPost(table: 'news_posts' | 'events', id: string) {
     const { error } = await supabase.from(table).delete().eq('id', id);
-    if (error) setMsg(error.message);
+    if (error) setMsg(error.code === '23505' ? 'That username is already taken.' : error.message);
     else {
       setMsg('Post deleted.');
       if (user) await loadSocialAndPosts(user.id);
