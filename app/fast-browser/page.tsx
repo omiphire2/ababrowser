@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
 import {
@@ -15,43 +15,278 @@ import {
   AlertCircle,
   Images,
   ChevronRight,
+  ChevronLeft,
   Video,
   Share2,
   Check,
+  Flame,
 } from 'lucide-react';
 
-function AuthorAvatar({
+function getProfileHref(item: any, authorProf: any) {
+  if (!item?.author_id) return null;
+  return authorProf?.username
+    ? `/fast-browser/u/${authorProf.username}`
+    : `/fast-browser/u/id/${item.author_id}`;
+}
+
+function getAuthorLabel(item: any, authorProf: any) {
+  return (
+    authorProf?.username
+      ? `@${authorProf.username}`
+      : authorProf?.full_name || item?.author_name || 'Community'
+  );
+}
+
+function PosterIcon({
   profile,
   fallbackName,
-  size = 'md',
+  size = 'xl',
 }: {
   profile: any;
   fallbackName?: string;
-  size?: 'sm' | 'md';
+  size?: 'xl' | 'sm';
 }) {
   const label = (profile?.username || profile?.full_name || fallbackName || 'A')
     .trim()
     .charAt(0)
     .toUpperCase();
 
-  const dims = size === 'md' ? 'w-9 h-9 sm:w-10 sm:h-10 text-sm' : 'w-5 h-5 text-[10px]';
+  const dims =
+    size === 'xl'
+      ? 'w-12 h-12 sm:w-14 sm:h-14 rounded-2xl text-lg'
+      : 'w-8 h-8 rounded-xl text-xs';
 
   if (profile?.avatar_url) {
     return (
       <img
         src={profile.avatar_url}
         alt={profile?.username || fallbackName || 'Poster'}
-        className={`${dims} rounded-full object-cover ring-2 ring-[#9bb572]/80 bg-[#141f12] shrink-0`}
+        className={`${dims} object-cover ring-2 ring-[#a9c47e] bg-[#141f12] shrink-0 shadow-lg shadow-black/70`}
       />
     );
   }
 
   return (
     <span
-      className={`${dims} rounded-full bg-[#1a2416] text-white ring-2 ring-[#6e874c]/70 font-bold inline-flex items-center justify-center shrink-0`}
+      className={`${dims} bg-[#182414] text-white ring-2 ring-[#8aa363] font-extrabold inline-flex items-center justify-center shrink-0 shadow-lg shadow-black/70`}
     >
       {label}
     </span>
+  );
+}
+
+function FeaturedNewsSlider({
+  slides,
+  profilesMap,
+  copiedId,
+  onShare,
+}: {
+  slides: any[];
+  profilesMap: Record<string, any>;
+  copiedId: string | null;
+  onShare: (item: any) => void;
+}) {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (slides.length <= 1 || paused) return;
+    const timer = window.setInterval(() => {
+      setIndex((prev) => (prev + 1) % slides.length);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [slides.length, paused]);
+
+  useEffect(() => {
+    if (index >= slides.length) setIndex(0);
+  }, [slides.length, index]);
+
+  if (!slides.length) return null;
+
+  const current = slides[index];
+  const isCopied = copiedId === String(current.id);
+
+  const prevSlide = () => setIndex((i) => (i - 1 + slides.length) % slides.length);
+  const nextSlide = () => setIndex((i) => (i + 1) % slides.length);
+
+  return (
+    <section
+      aria-label="Featured news slider"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onTouchStart={() => setPaused(true)}
+      onTouchEnd={() => setPaused(false)}
+      className="rounded-3xl border border-[#8aa363]/80 bg-[#0d150c] overflow-hidden shadow-2xl shadow-black/80"
+    >
+      <div className="px-4 py-2.5 bg-[#121d11] border-b border-[#283822] flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-xs font-bold text-[#c5de9d]">
+          <Flame className="w-4 h-4 text-[#a9c47e]" />
+          <span>Spotlight Slider</span>
+          <span className="text-[11px] font-medium text-[#9fb879]">
+            {index + 1} / {slides.length}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          {slides.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={prevSlide}
+                aria-label="Previous slide"
+                className="p-1.5 rounded-lg bg-[#091008] hover:bg-[#1a2817] border border-[#3a4f30] text-white transition"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={nextSlide}
+                aria-label="Next slide"
+                className="p-1.5 rounded-lg bg-[#091008] hover:bg-[#1a2817] border border-[#3a4f30] text-white transition"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => onShare(current)}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1c2b19] hover:bg-[#293e25] border border-[#6e874c]/80 text-[11px] font-semibold text-white transition"
+          >
+            {isCopied ? <Check className="w-3.5 h-3.5 text-[#c5de9d]" /> : <Share2 className="w-3.5 h-3.5 text-[#c5de9d]" />}
+            <span>{isCopied ? 'Copied' : 'Share'}</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="overflow-hidden">
+        <div
+          className="flex transition-transform duration-700 ease-out"
+          style={{ transform: `translateX(-${index * 100}%)` }}
+        >
+          {slides.map((slide) => {
+            const sProf = slide.author_id ? profilesMap[slide.author_id] : null;
+            const sHref = getProfileHref(slide, sProf);
+            const sLabel = getAuthorLabel(slide, sProf);
+            const sPhotos = Math.max(
+              Array.isArray(slide.gallery_urls) ? slide.gallery_urls.length : 0,
+              slide.image_url ? 1 : 0
+            );
+
+            return (
+              <div key={slide.id} className="w-full shrink-0 p-4 space-y-3.5">
+                <Link
+                  href={`/fast-browser/news/${slide.id}`}
+                  className="relative block w-full h-52 sm:h-64 rounded-2xl overflow-hidden bg-black border border-[#374b2e]"
+                >
+                  {slide.video_url ? (
+                    <>
+                      <video
+                        src={slide.video_url}
+                        muted
+                        playsInline
+                        preload="metadata"
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/85 text-[10px] font-semibold text-white border border-white/20">
+                        <Video className="w-3 h-3" /> Clip
+                      </span>
+                    </>
+                  ) : slide.image_url ? (
+                    <>
+                      <img
+                        src={slide.image_url}
+                        alt={slide.title}
+                        className="w-full h-full object-cover"
+                      />
+                      {sPhotos > 1 && (
+                        <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/85 text-[10px] font-semibold text-white border border-white/20">
+                          <Images className="w-3 h-3" /> {sPhotos}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <Newspaper className="w-10 h-10 text-[#697e4e]" />
+                    </div>
+                  )}
+                </Link>
+
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {sHref ? (
+                      <Link href={sHref} className="shrink-0">
+                        <PosterIcon profile={sProf} fallbackName={slide.author_name} size="xl" />
+                      </Link>
+                    ) : (
+                      <PosterIcon profile={sProf} fallbackName={slide.author_name} size="xl" />
+                    )}
+                    <div className="min-w-0">
+                      {sHref ? (
+                        <Link href={sHref} className="text-sm sm:text-base font-extrabold text-white hover:underline truncate block">
+                          {sLabel}
+                        </Link>
+                      ) : (
+                        <span className="text-sm sm:text-base font-extrabold text-white truncate block">{sLabel}</span>
+                      )}
+                      <div className="flex items-center gap-2 text-[11px] text-[#b4c2a3]">
+                        {slide.status === 'approved' ? (
+                          <span className="inline-flex items-center gap-0.5 text-[#a7c47b] font-medium">
+                            <BadgeCheck className="w-3 h-3" /> Verified
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-0.5 text-[#d9c27b] font-medium">
+                            <AlertCircle className="w-3 h-3" /> Unverified
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3" />
+                          {new Date(slide.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <Link
+                    href={`/fast-browser/news/${slide.id}`}
+                    className="inline-flex items-center gap-0.5 px-3 py-1.5 rounded-xl bg-[#27361f] hover:bg-[#364b2b] border border-[#7c9658]/60 text-xs font-semibold text-white shrink-0 transition"
+                  >
+                    Open <ChevronRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+
+                <Link href={`/fast-browser/news/${slide.id}`} className="block space-y-1">
+                  <h1 className="text-lg sm:text-xl font-extrabold text-white leading-snug">
+                    {slide.title}
+                  </h1>
+                  {slide.content && (
+                    <p className="text-xs sm:text-sm text-[#dce5d1] line-clamp-2 leading-relaxed">
+                      {slide.content}
+                    </p>
+                  )}
+                </Link>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {slides.length > 1 && (
+        <div className="px-4 pb-3 flex items-center justify-center gap-1.5 overflow-x-auto">
+          {slides.map((s, i) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => setIndex(i)}
+              aria-label={`Go to slide ${i + 1}`}
+              className={`h-1.5 rounded-full transition-all ${
+                i === index ? 'w-6 bg-[#b5cf8a]' : 'w-2 bg-[#374b2e] hover:bg-[#5c784d]'
+              }`}
+            />
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -59,20 +294,14 @@ function ChannelFeedRow({
   item,
   profilesMap,
   userId,
-  isHighlighted,
   copiedId,
-  registerRow,
-  onSelect,
   onShare,
   onDelete,
 }: {
   item: any;
   profilesMap: Record<string, any>;
   userId: string | null;
-  isHighlighted: boolean;
   copiedId: string | null;
-  registerRow: (id: string, el: HTMLElement | null) => void;
-  onSelect: (id: string) => void;
   onShare: (item: any) => void;
   onDelete: (table: 'news_posts' | 'events', id: string) => void;
 }) {
@@ -80,173 +309,132 @@ function ChannelFeedRow({
   const isVerified = item.status === 'approved';
   const canDelete = Boolean(userId && userId === item.author_id);
   const authorProf = item.author_id ? profilesMap[item.author_id] : null;
+  const profileHref = getProfileHref(item, authorProf);
+  const authorLabel = getAuthorLabel(item, authorProf);
+  const isCopied = copiedId === id;
   const photoCount = Math.max(
     Array.isArray(item.gallery_urls) ? item.gallery_urls.length : 0,
     item.image_url ? 1 : 0
   );
-  const authorLabel = authorProf?.username
-    ? `@${authorProf.username}`
-    : authorProf?.full_name || item.author_name || 'Community';
-  const profileHref = item.author_id
-    ? authorProf?.username
-      ? `/fast-browser/u/${authorProf.username}`
-      : `/fast-browser/u/id/${item.author_id}`
-    : null;
-  const isCopied = copiedId === id;
 
   return (
-    <article
-      ref={(el) => registerRow(id, el)}
-      data-feed-id={id}
-      onClick={() => onSelect(id)}
-      style={{ overflowAnchor: 'none' }}
-      className={`group rounded-2xl border transition-all duration-200 overflow-hidden ${
-        isHighlighted
-          ? 'bg-[#131e12] border-[#a9c47e] shadow-2xl shadow-black/80 p-3.5 space-y-3 ring-1 ring-[#a9c47e]/50'
-          : 'bg-[#080d07] border-[#24321e] hover:border-[#4b6138] p-3 flex items-start gap-3'
-      }`}
-    >
-      <Link
-        href={`/fast-browser/news/${item.id}`}
-        className={`relative block rounded-xl overflow-hidden bg-black border shrink-0 transition-all duration-200 ${
-          isHighlighted
-            ? 'w-full h-56 sm:h-72 border-[#a9c47e]/80'
-            : 'w-24 h-16 sm:w-28 sm:h-20 border-[#2b3b24] flex items-center justify-center'
-        }`}
-      >
-        {item.video_url ? (
-          <>
-            <video
-              src={item.video_url}
-              muted
-              playsInline
-              preload="metadata"
-              className="w-full h-full object-cover"
-            />
-            <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-black/85 text-[10px] font-semibold text-white border border-white/20">
-              <Video className="w-3 h-3" /> Clip
-            </span>
-          </>
-        ) : item.image_url ? (
-          <>
-            <img
-              src={item.image_url}
-              alt={item.title}
-              className="w-full h-full object-cover"
-            />
-            {photoCount > 1 && (
-              <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-black/85 text-[10px] font-semibold text-white border border-white/20">
-                <Images className="w-3 h-3" /> {photoCount}
+    <article className="rounded-2xl border bg-[#080d07] border-[#24321e] hover:border-[#5a7341] p-3.5 space-y-3 transition">
+      <div className="flex items-start gap-3">
+        <Link
+          href={`/fast-browser/news/${item.id}`}
+          className="relative block w-28 h-20 sm:w-32 sm:h-24 rounded-xl overflow-hidden bg-black border border-[#2b3b24] shrink-0"
+        >
+          {item.video_url ? (
+            <>
+              <video
+                src={item.video_url}
+                muted
+                playsInline
+                preload="metadata"
+                className="w-full h-full object-cover"
+              />
+              <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-black/85 text-[9px] font-semibold text-white border border-white/20">
+                <Video className="w-2.5 h-2.5" /> Clip
               </span>
-            )}
-          </>
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <Newspaper className="w-5 h-5 text-[#697e4e]" />
-          </div>
-        )}
-      </Link>
+            </>
+          ) : item.image_url ? (
+            <>
+              <img
+                src={item.image_url}
+                alt={item.title}
+                className="w-full h-full object-cover"
+              />
+              {photoCount > 1 && (
+                <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-black/85 text-[9px] font-semibold text-white border border-white/20">
+                  <Images className="w-2.5 h-2.5" /> {photoCount}
+                </span>
+              )}
+            </>
+          ) : (
+            <div className="w-full h-full flex items-center justify-center">
+              <Newspaper className="w-5 h-5 text-[#697e4e]" />
+            </div>
+          )}
+        </Link>
 
-      <div className="min-w-0 flex-1 space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            {profileHref ? (
-              <Link href={profileHref} onClick={(e) => e.stopPropagation()} className="shrink-0">
-                <AuthorAvatar profile={authorProf} fallbackName={item.author_name} size="md" />
-              </Link>
-            ) : (
-              <AuthorAvatar profile={authorProf} fallbackName={item.author_name} size="md" />
-            )}
-
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 min-w-0">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              {profileHref ? (
+                <Link href={profileHref} className="shrink-0">
+                  <PosterIcon profile={authorProf} fallbackName={item.author_name} size="xl" />
+                </Link>
+              ) : (
+                <PosterIcon profile={authorProf} fallbackName={item.author_name} size="xl" />
+              )}
+              <div className="min-w-0">
                 {profileHref ? (
-                  <Link
-                    href={profileHref}
-                    onClick={(e) => e.stopPropagation()}
-                    className="text-xs sm:text-sm font-bold text-white hover:underline truncate"
-                  >
+                  <Link href={profileHref} className="text-sm font-extrabold text-white hover:underline truncate block">
                     {authorLabel}
                   </Link>
                 ) : (
-                  <span className="text-xs sm:text-sm font-bold text-white truncate">{authorLabel}</span>
+                  <span className="text-sm font-extrabold text-white truncate block">{authorLabel}</span>
                 )}
-                {isVerified ? (
-                  <span className="inline-flex items-center gap-0.5 text-[10px] text-[#a7c47b] font-medium shrink-0">
-                    <BadgeCheck className="w-3 h-3" /> Verified
+                <div className="flex items-center gap-2 text-[11px] text-[#b4c2a3]">
+                  {isVerified ? (
+                    <span className="inline-flex items-center gap-0.5 text-[#a7c47b] font-medium">
+                      <BadgeCheck className="w-3 h-3" /> Verified
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-0.5 text-[#d9c27b] font-medium">
+                      <AlertCircle className="w-3 h-3" /> Unverified
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="w-3 h-3" />
+                    {new Date(item.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                   </span>
-                ) : (
-                  <span className="inline-flex items-center gap-0.5 text-[10px] text-[#d9c27b] font-medium shrink-0">
-                    <AlertCircle className="w-3 h-3" /> Unverified
-                  </span>
-                )}
-              </div>
-              <div className="text-[11px] text-[#b4c2a3] inline-flex items-center gap-1">
-                <Clock className="w-3 h-3" />
-                {new Date(item.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                </div>
               </div>
             </div>
-          </div>
 
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onShare(item);
-            }}
-            aria-label="Share news"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#142012] hover:bg-[#20321d] border border-[#5a7341]/70 text-[11px] font-semibold text-white shrink-0 transition"
-          >
-            {isCopied ? <Check className="w-3.5 h-3.5 text-[#b5cf8a]" /> : <Share2 className="w-3.5 h-3.5 text-[#b5cf8a]" />}
-            <span>{isCopied ? 'Copied' : 'Share'}</span>
-          </button>
-        </div>
-
-        <Link href={`/fast-browser/news/${item.id}`} className="block">
-          <h3
-            className={`leading-snug ${
-              isHighlighted
-                ? 'text-base sm:text-lg font-extrabold text-white'
-                : 'text-[13px] sm:text-sm font-bold text-white/95 line-clamp-2'
-            }`}
-          >
-            {item.title}
-          </h3>
-        </Link>
-
-        {isHighlighted && item.content && (
-          <p className="text-xs sm:text-sm text-[#dce5d1] line-clamp-3 leading-relaxed">
-            {item.content}
-          </p>
-        )}
-
-        <div className="flex items-center justify-between gap-2 pt-0.5">
-          <div className="flex items-center gap-2 min-w-0 text-[11px] text-[#b4c2a3]">
-            {item.location && (
-              <span className="inline-flex items-center gap-0.5 text-[#c5d9a3] truncate">
-                <MapPin className="w-3 h-3 shrink-0" /> {item.location}
-              </span>
-            )}
-            <Link
-              href={`/fast-browser/news/${item.id}`}
-              className="text-white hover:text-[#c8de9f] inline-flex items-center gap-0.5 font-medium shrink-0"
-            >
-              Read <ChevronRight className="w-3 h-3" />
-            </Link>
-          </div>
-
-          {canDelete && (
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete('news_posts', item.id);
-              }}
-              className="text-[#f29b9b] hover:text-white text-[11px] inline-flex items-center gap-0.5 shrink-0"
+              onClick={() => onShare(item)}
+              aria-label="Share news"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#142012] hover:bg-[#20321d] border border-[#6e874c]/80 text-[11px] font-semibold text-white shrink-0 transition"
             >
-              <Trash2 className="w-3 h-3" /> Delete
+              {isCopied ? <Check className="w-3.5 h-3.5 text-[#b5cf8a]" /> : <Share2 className="w-3.5 h-3.5 text-[#b5cf8a]" />}
+              <span>{isCopied ? 'Copied' : 'Share'}</span>
             </button>
-          )}
+          </div>
+
+          <Link href={`/fast-browser/news/${item.id}`} className="block">
+            <h3 className="text-sm sm:text-base font-bold text-white leading-snug line-clamp-2">
+              {item.title}
+            </h3>
+          </Link>
+
+          <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px] text-[#b4c2a3]">
+            <div className="flex items-center gap-2 min-w-0">
+              {item.location && (
+                <span className="inline-flex items-center gap-0.5 text-[#c5d9a3] truncate">
+                  <MapPin className="w-3 h-3 shrink-0" /> {item.location}
+                </span>
+              )}
+              <Link
+                href={`/fast-browser/news/${item.id}`}
+                className="text-white hover:text-[#c8de9f] inline-flex items-center gap-0.5 font-medium shrink-0"
+              >
+                Read <ChevronRight className="w-3 h-3" />
+              </Link>
+            </div>
+
+            {canDelete && (
+              <button
+                type="button"
+                onClick={() => onDelete('news_posts', item.id)}
+                className="text-[#f29b9b] hover:text-white inline-flex items-center gap-0.5 shrink-0"
+              >
+                <Trash2 className="w-3 h-3" /> Delete
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </article>
@@ -260,17 +448,7 @@ export default function FastBrowserPage() {
   const [profilesMap, setProfilesMap] = useState<Record<string, any>>({});
   const [user, setUser] = useState<any>(null);
   const [msg, setMsg] = useState('');
-  const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-
-  const rowElsRef = useRef>(new Map());
-  const rafRef = useRef<number | null>(null);
-  const lastScrollYRef = useRef<number>(0);
-
-  const registerRow = useCallback((id: string, el: HTMLElement | null) => {
-    if (el) rowElsRef.current.set(id, el);
-    else rowElsRef.current.delete(id);
-  }, []);
 
   async function loadAll() {
     const [{ data: s }, { data: n }, { data: e }, { data: u }] = await Promise.all([
@@ -300,66 +478,16 @@ export default function FastBrowserPage() {
     loadAll();
   }, []);
 
-  useEffect(() => {
-    lastScrollYRef.current = window.scrollY || 0;
-
-    const pickDirectionalHighlight = () => {
-      rafRef.current = null;
-      const vh = window.innerHeight || 800;
-      const currentY = window.scrollY || 0;
-      const delta = currentY - lastScrollYRef.current;
-      lastScrollYRef.current = currentY;
-
-      // Directional reading line: slightly lower when scrolling forward, higher when scrolling backward
-      const targetY =
-        delta > 2 ? vh * 0.56 : delta < -2 ? vh * 0.30 : vh * 0.44;
-
-      const orderedIds = news.map((n) => String(n.id));
-      let bestId: string | null = null;
-      let bestScore = Infinity;
-
-      orderedIds.forEach((id, idx) => {
-        const el = rowElsRef.current.get(id);
-        if (!el) return;
-        const rect = el.getBoundingClientRect();
-        if (rect.bottom < 72 || rect.top > vh - 56) return;
-
-        const rowCenter = rect.top + rect.height * 0.5;
-        const dist = Math.abs(rowCenter - targetY);
-        // Tiny directional tie-breaker so forward scrolls step to the next card and backward scrolls step back
-        const dirBias = delta > 2 ? -idx * 2 : delta < -2 ? idx * 2 : 0;
-        const score = dist + dirBias;
-        if (score < bestScore) {
-          bestScore = score;
-          bestId = id;
-        }
-      });
-
-      if (bestId) {
-        setHighlightedId((prev) => (prev === bestId ? prev : bestId));
-      }
-    };
-
-    const schedule = () => {
-      if (rafRef.current == null) {
-        rafRef.current = window.requestAnimationFrame(pickDirectionalHighlight);
-      }
-    };
-
-    const initTimer = window.setTimeout(pickDirectionalHighlight, 100);
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('touchmove', schedule, { passive: true });
-    window.addEventListener('scrollend', schedule, { passive: true });
-    window.addEventListener('resize', schedule, { passive: true });
-
-    return () => {
-      window.clearTimeout(initTimer);
-      if (rafRef.current != null) window.cancelAnimationFrame(rafRef.current);
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('touchmove', schedule);
-      window.removeEventListener('scrollend', schedule);
-      window.removeEventListener('resize', schedule);
-    };
+  const sliderSlides = useMemo(() => {
+    const selected = news.filter(
+      (n) =>
+        Boolean(n.is_slider || n.is_featured || n.featured) ||
+        n.author_role === 'admin' ||
+        Boolean(n.is_admin)
+    );
+    if (selected.length > 0) return selected;
+    const approved = news.filter((n) => n.status === 'approved');
+    return approved.length > 0 ? approved : news;
   }, [news]);
 
   async function handleShare(item: any) {
@@ -439,7 +567,14 @@ export default function FastBrowserPage() {
         {msg && <div className="bg-[#141f12] border border-[#68804a]/60 text-white px-4 py-2 rounded-xl text-sm">{msg}</div>}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-7 items-start">
-          <section className="lg:col-span-2 space-y-3">
+          <section className="lg:col-span-2 space-y-4">
+            <FeaturedNewsSlider
+              slides={sliderSlides}
+              profilesMap={profilesMap}
+              copiedId={copiedId}
+              onShare={handleShare}
+            />
+
             <div className="flex items-center justify-between">
               <h2 className="text-base sm:text-lg font-bold tracking-tight flex items-center gap-2 text-white">
                 <Newspaper className="w-4 h-4 text-[#9cb575]" /> News Feed
@@ -462,10 +597,7 @@ export default function FastBrowserPage() {
                   item={item}
                   profilesMap={profilesMap}
                   userId={user?.id || null}
-                  isHighlighted={highlightedId === String(item.id)}
                   copiedId={copiedId}
-                  registerRow={registerRow}
-                  onSelect={setHighlightedId}
                   onShare={handleShare}
                   onDelete={handleDelete}
                 />
@@ -528,7 +660,7 @@ export default function FastBrowserPage() {
                           href={orgProf?.username ? `/fast-browser/u/${orgProf.username}` : `/fast-browser/u/id/${ev.author_id}`}
                           className="inline-flex items-center gap-2 text-xs text-white hover:underline"
                         >
-                          <AuthorAvatar profile={orgProf} fallbackName={ev.author_name} size="sm" />
+                          <PosterIcon profile={orgProf} fallbackName={ev.author_name} size="sm" />
                           <span>{orgProf?.username ? `@${orgProf.username}` : 'View Profile'}</span>
                         </Link>
                       )}
