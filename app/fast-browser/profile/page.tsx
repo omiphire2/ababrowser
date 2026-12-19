@@ -25,6 +25,7 @@ export default function ProfilePage() {
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const [msg, setMsg] = useState('');
   const [copied, setCopied] = useState(false);
 
