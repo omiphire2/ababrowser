@@ -60,6 +60,7 @@ function ChannelFeedRow({
 }) {
   const rowRef = useRef<HTMLElement | null>(null);
   const [inFocus, setInFocus] = useState(false);
+  const [touched, setTouched] = useState(false);
 
   useEffect(() => {
     const el = rowRef.current;
@@ -67,14 +68,15 @@ function ChannelFeedRow({
     const obs = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        setInFocus(Boolean(entry?.isIntersecting && entry.intersectionRatio >= 0.55));
+        setInFocus(Boolean(entry?.isIntersecting && entry.intersectionRatio >= 0.5));
       },
-      { threshold: [0, 0.55, 0.85], rootMargin: '-14% 0px -14% 0px' }
+      { threshold: [0, 0.5, 0.8], rootMargin: '-12% 0px -12% 0px' }
     );
     obs.observe(el);
     return () => obs.disconnect();
   }, []);
 
+  const expanded = inFocus || touched;
   const isVerified = item.status === 'approved';
   const canDelete = Boolean(userId && userId === item.author_id);
   const authorProf = item.author_id ? profilesMap[item.author_id] : null;
@@ -86,19 +88,21 @@ function ChannelFeedRow({
   return (
     <article
       ref={rowRef}
-      className={`group flex items-start gap-3 p-3 rounded-2xl border transition-all duration-300 ${
-        inFocus
-          ? 'bg-[#091b13]/95 border-emerald-400/55 shadow-lg shadow-emerald-950/60'
-          : 'bg-[#06110c]/85 border-emerald-950/90 hover:border-emerald-800/70'
+      onPointerDown={() => setTouched(true)}
+      onPointerLeave={() => setTouched(false)}
+      onBlur={() => setTouched(false)}
+      className={`group rounded-2xl border transition-all duration-300 overflow-hidden ${
+        expanded
+          ? 'bg-[#091d14]/95 border-emerald-400/65 shadow-xl shadow-emerald-950/70 p-3.5 space-y-3'
+          : 'bg-[#06110c]/85 border-emerald-950/90 hover:border-emerald-800/70 p-3 flex items-start gap-3'
       }`}
     >
-      {/* Compact Channels-style media that pops up & zooms automatically on scroll */}
       <Link
         href={`/fast-browser/news/${item.id}`}
-        className={`relative shrink-0 w-24 h-16 sm:w-28 sm:h-20 rounded-xl overflow-hidden bg-[#030806] border transition-all duration-500 ease-out flex items-center justify-center ${
-          inFocus
-            ? '-translate-y-1 scale-110 brightness-110 contrast-105 ring-2 ring-emerald-400/80 border-emerald-300/70 z-10'
-            : 'translate-y-0 scale-100 brightness-90 border-emerald-900/60 group-hover:brightness-105'
+        className={`relative block rounded-xl overflow-hidden bg-[#030806] border transition-all duration-500 ease-out shrink-0 ${
+          expanded
+            ? 'w-full h-52 sm:h-64 ring-2 ring-emerald-400/80 border-emerald-300/70'
+            : 'w-24 h-16 sm:w-28 sm:h-20 border-emerald-900/60 flex items-center justify-center'
         }`}
       >
         {item.video_url ? (
@@ -109,11 +113,11 @@ function ChannelFeedRow({
               playsInline
               preload="metadata"
               className={`w-full h-full object-cover transition-transform duration-500 ease-out ${
-                inFocus ? 'scale-110' : 'scale-100 group-hover:scale-105'
+                expanded ? 'scale-105' : 'scale-100 group-hover:scale-105'
               }`}
             />
-            <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#030906]/85 text-[9px] font-semibold text-emerald-200 ring-1 ring-emerald-500/30">
-              <Video className="w-2.5 h-2.5" /> Clip
+            <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#030906]/85 text-[10px] font-semibold text-emerald-200 ring-1 ring-emerald-500/30">
+              <Video className="w-3 h-3" /> Clip
             </span>
           </>
         ) : item.image_url ? (
@@ -122,21 +126,23 @@ function ChannelFeedRow({
               src={item.image_url}
               alt={item.title}
               className={`w-full h-full object-cover transition-transform duration-500 ease-out ${
-                inFocus ? 'scale-115' : 'scale-100 group-hover:scale-105'
+                expanded ? 'scale-105' : 'scale-100 group-hover:scale-105'
               }`}
             />
             {photoCount > 1 && (
-              <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#030906]/85 text-[9px] font-semibold text-emerald-200 ring-1 ring-emerald-500/30">
-                <Images className="w-2.5 h-2.5" /> {photoCount}
+              <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#030906]/85 text-[10px] font-semibold text-emerald-200 ring-1 ring-emerald-500/30">
+                <Images className="w-3 h-3" /> {photoCount}
               </span>
             )}
           </>
         ) : (
-          <Newspaper className="w-5 h-5 text-emerald-700" />
+          <div className="w-full h-full flex items-center justify-center">
+            <Newspaper className="w-5 h-5 text-emerald-700" />
+          </div>
         )}
       </Link>
 
-      <div className="min-w-0 flex-1 space-y-1">
+      <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex items-center justify-between gap-2 text-[11px] text-emerald-200/65">
           <div className="flex items-center gap-1.5 min-w-0">
             {isVerified ? (
@@ -170,13 +176,21 @@ function ChannelFeedRow({
 
         <Link href={`/fast-browser/news/${item.id}`} className="block">
           <h3
-            className={`leading-snug line-clamp-2 transition-all duration-300 ${
-              inFocus ? 'text-sm sm:text-[15px] font-extrabold text-white' : 'text-[13px] sm:text-sm font-bold text-emerald-50/95'
+            className={`leading-snug transition-all duration-300 ${
+              expanded
+                ? 'text-base sm:text-lg font-extrabold text-white'
+                : 'text-[13px] sm:text-sm font-bold text-emerald-50/95 line-clamp-2'
             }`}
           >
             {item.title}
           </h3>
         </Link>
+
+        {expanded && item.content && (
+          <p className="text-xs sm:text-sm text-emerald-100/80 line-clamp-3 leading-relaxed">
+            {item.content}
+          </p>
+        )}
 
         <div className="flex items-center justify-between gap-2 pt-0.5">
           <div className="flex items-center gap-2 min-w-0 text-[11px] text-emerald-200/65">
@@ -207,7 +221,6 @@ function ChannelFeedRow({
     </article>
   );
 }
-
 export default function FastBrowserPage() {
   const [settings, setSettings] = useState<any>(null);
   const [news, setNews] = useState<any[]>([]);
