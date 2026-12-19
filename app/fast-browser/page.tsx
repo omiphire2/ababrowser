@@ -51,32 +51,18 @@ function ChannelFeedRow({
   item,
   profilesMap,
   userId,
+  isActive,
+  onActivate,
   onDelete,
 }: {
   item: any;
   profilesMap: Record<string, any>;
   userId: string | null;
+  isActive: boolean;
+  onActivate: (id: string) => void;
   onDelete: (table: 'news_posts' | 'events', id: string) => void;
 }) {
   const rowRef = useRef<HTMLElement | null>(null);
-  const scrollTimerRef = useRef<number | null>(null);
-  const [inFocus, setInFocus] = useState(false);
-  const [isScrolling, setIsScrolling] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => {
-      setIsScrolling(true);
-      if (scrollTimerRef.current) window.clearTimeout(scrollTimerRef.current);
-      scrollTimerRef.current = window.setTimeout(() => {
-        setIsScrolling(false);
-      }, 260);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      if (scrollTimerRef.current) window.clearTimeout(scrollTimerRef.current);
-    };
-  }, []);
 
   useEffect(() => {
     const el = rowRef.current;
@@ -84,16 +70,22 @@ function ChannelFeedRow({
     const obs = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        setInFocus(Boolean(entry?.isIntersecting && entry.intersectionRatio >= 0.58));
+        if (!entry?.isIntersecting) return;
+        const rect = entry.boundingClientRect;
+        const viewportCenter = window.innerHeight * 0.45;
+        const rowCenter = rect.top + rect.height * 0.5;
+        // Activate when the row passes near the reading zone; stays open until another takes over
+        if (Math.abs(rowCenter - viewportCenter) < window.innerHeight * 0.28) {
+          onActivate(String(item.id));
+        }
       },
-      { threshold: [0, 0.58, 0.85], rootMargin: '-22% 0px -22% 0px' }
+      { threshold: [0.25, 0.5, 0.75], rootMargin: '-10% 0px -10% 0px' }
     );
     obs.observe(el);
     return () => obs.disconnect();
-  }, []);
+  }, [item.id, onActivate]);
 
-  // Only attain the tall expanded stage while actively scrolling over the centered row
-  const expanded = inFocus && isScrolling;
+  const expanded = isActive;
   const isVerified = item.status === 'approved';
   const canDelete = Boolean(userId && userId === item.author_id);
   const authorProf = item.author_id ? profilesMap[item.author_id] : null;
@@ -105,15 +97,16 @@ function ChannelFeedRow({
   return (
     <article
       ref={rowRef}
-      className={`group rounded-2xl border transition-all duration-300 overflow-hidden ${
+      onClick={() => onActivate(String(item.id))}
+      className={`group rounded-2xl border transition-[border-color,background-color,box-shadow] duration-200 overflow-hidden ${
         expanded
-          ? 'bg-[#111910] border-[#8aa363]/80 shadow-xl shadow-black/70 p-3.5 space-y-3'
+          ? 'bg-[#111910] border-[#8aa363]/85 shadow-xl shadow-black/70 p-3.5 space-y-3'
           : 'bg-[#080d07] border-[#24321e] hover:border-[#4b6138] p-3 flex items-start gap-3'
       }`}
     >
       <Link
         href={`/fast-browser/news/${item.id}`}
-        className={`relative block rounded-xl overflow-hidden bg-black border transition-all duration-300 ease-out shrink-0 ${
+        className={`relative block rounded-xl overflow-hidden bg-black border shrink-0 ${
           expanded
             ? 'w-full h-56 sm:h-64 ring-1 ring-[#9bb572]/80 border-[#9bb572]/70'
             : 'w-24 h-16 sm:w-28 sm:h-20 border-[#2b3b24] flex items-center justify-center'
@@ -126,9 +119,7 @@ function ChannelFeedRow({
               muted
               playsInline
               preload="metadata"
-              className={`w-full h-full object-cover transition-transform duration-300 ease-out ${
-                expanded ? 'scale-105' : 'scale-100 group-hover:scale-105'
-              }`}
+              className="w-full h-full object-cover"
             />
             <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-black/85 text-[9px] font-semibold text-white border border-white/20">
               <Video className="w-2.5 h-2.5" /> Clip
@@ -139,9 +130,7 @@ function ChannelFeedRow({
             <img
               src={item.image_url}
               alt={item.title}
-              className={`w-full h-full object-cover transition-transform duration-300 ease-out ${
-                expanded ? 'scale-105' : 'scale-100 group-hover:scale-105'
-              }`}
+              className="w-full h-full object-cover"
             />
             {photoCount > 1 && (
               <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-black/85 text-[9px] font-semibold text-white border border-white/20">
@@ -190,7 +179,7 @@ function ChannelFeedRow({
 
         <Link href={`/fast-browser/news/${item.id}`} className="block">
           <h3
-            className={`leading-snug transition-all duration-200 ${
+            className={`leading-snug ${
               expanded
                 ? 'text-base sm:text-lg font-extrabold text-white'
                 : 'text-[13px] sm:text-sm font-bold text-white/95 line-clamp-2'
@@ -224,7 +213,10 @@ function ChannelFeedRow({
           {canDelete && (
             <button
               type="button"
-              onClick={() => onDelete('news_posts', item.id)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete('news_posts', item.id);
+              }}
               className="text-[#f29b9b] hover:text-white text-[11px] inline-flex items-center gap-0.5 shrink-0"
             >
               <Trash2 className="w-3 h-3" /> Delete
@@ -235,7 +227,6 @@ function ChannelFeedRow({
     </article>
   );
 }
-
 export default function FastBrowserPage() {
   const [settings, setSettings] = useState<any>(null);
   const [news, setNews] = useState<any[]>([]);
@@ -243,6 +234,7 @@ export default function FastBrowserPage() {
   const [profilesMap, setProfilesMap] = useState<Record<string, any>>({});
   const [user, setUser] = useState<any>(null);
   const [msg, setMsg] = useState('');
+  const [activeId, setActiveId] = useState<string | null>(null);
 
   async function loadAll() {
     const [{ data: s }, { data: n }, { data: e }, { data: u }] = await Promise.all([
@@ -253,6 +245,7 @@ export default function FastBrowserPage() {
     ]);
     setSettings(s);
     setNews(n || []);
+    if (n && n.length > 0) setActiveId((prev) => prev ?? String(n[0].id));
     setEvents(e || []);
     setUser(u.user || null);
 
@@ -345,6 +338,8 @@ export default function FastBrowserPage() {
                   item={item}
                   profilesMap={profilesMap}
                   userId={user?.id || null}
+                  isActive={activeId === String(item.id)}
+                  onActivate={setActiveId}
                   onDelete={handleDelete}
                 />
               ))}
