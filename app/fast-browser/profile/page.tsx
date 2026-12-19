@@ -216,23 +216,6 @@ export default function ProfilePage() {
     if (!user) return;
     setSaving(true);
 
-    const cleanUsername = String(username || '').trim().toLowerCase();
-    if (!cleanUsername) {
-      setMsg('Username is required.');
-      setSaving(false);
-      return;
-    }
-    const { data: taken } = await supabase
-      .from('profiles')
-      .select('id')
-      .ilike('username', cleanUsername)
-      .neq('id', user.id)
-      .limit(1);
-    if (taken && taken.length > 0) {
-      setMsg('That username is already taken. Choose another one.');
-      setSaving(false);
-      return;
-    }
 
     setMsg('');
 
