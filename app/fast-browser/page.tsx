@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
 import {
@@ -16,32 +16,40 @@ import {
   Images,
   ChevronRight,
   Video,
+  Share2,
+  Check,
 } from 'lucide-react';
 
 function AuthorAvatar({
   profile,
   fallbackName,
+  size = 'md',
 }: {
   profile: any;
   fallbackName?: string;
+  size?: 'sm' | 'md';
 }) {
   const label = (profile?.username || profile?.full_name || fallbackName || 'A')
     .trim()
     .charAt(0)
     .toUpperCase();
 
+  const dims = size === 'md' ? 'w-9 h-9 sm:w-10 sm:h-10 text-sm' : 'w-5 h-5 text-[10px]';
+
   if (profile?.avatar_url) {
     return (
       <img
         src={profile.avatar_url}
         alt={profile?.username || fallbackName || 'Poster'}
-        className="w-4 h-4 rounded-full object-cover ring-1 ring-[#8ca36a]/70 shrink-0"
+        className={`${dims} rounded-full object-cover ring-2 ring-[#9bb572]/80 bg-[#141f12] shrink-0`}
       />
     );
   }
 
   return (
-    <span className="w-4 h-4 rounded-full bg-[#1a2416] text-[#d9e4c5] ring-1 ring-[#5e7343]/60 text-[9px] font-bold inline-flex items-center justify-center shrink-0">
+    <span
+      className={`${dims} rounded-full bg-[#1a2416] text-white ring-2 ring-[#6e874c]/70 font-bold inline-flex items-center justify-center shrink-0`}
+    >
       {label}
     </span>
   );
@@ -51,13 +59,21 @@ function ChannelFeedRow({
   item,
   profilesMap,
   userId,
+  isHighlighted,
+  copiedId,
   registerRow,
+  onSelect,
+  onShare,
   onDelete,
 }: {
   item: any;
   profilesMap: Record<string, any>;
   userId: string | null;
+  isHighlighted: boolean;
+  copiedId: string | null;
   registerRow: (id: string, el: HTMLElement | null) => void;
+  onSelect: (id: string) => void;
+  onShare: (item: any) => void;
   onDelete: (table: 'news_posts' | 'events', id: string) => void;
 }) {
   const id = String(item.id);
@@ -68,18 +84,35 @@ function ChannelFeedRow({
     Array.isArray(item.gallery_urls) ? item.gallery_urls.length : 0,
     item.image_url ? 1 : 0
   );
+  const authorLabel = authorProf?.username
+    ? `@${authorProf.username}`
+    : authorProf?.full_name || item.author_name || 'Community';
+  const profileHref = item.author_id
+    ? authorProf?.username
+      ? `/fast-browser/u/${authorProf.username}`
+      : `/fast-browser/u/id/${item.author_id}`
+    : null;
+  const isCopied = copiedId === id;
 
   return (
     <article
       ref={(el) => registerRow(id, el)}
       data-feed-id={id}
-      data-in-view="0"
-      style={{ '--focus': 0 } as React.CSSProperties}
-      className="feed-row group rounded-2xl border bg-[#080d07] border-[#24321e] p-3 flex flex-col sm:flex-row items-stretch sm:items-start gap-3 transition-[border-color,background-color] duration-150"
+      onClick={() => onSelect(id)}
+      style={{ overflowAnchor: 'none' }}
+      className={`group rounded-2xl border transition-all duration-200 overflow-hidden ${
+        isHighlighted
+          ? 'bg-[#131e12] border-[#a9c47e] shadow-2xl shadow-black/80 p-3.5 space-y-3 ring-1 ring-[#a9c47e]/50'
+          : 'bg-[#080d07] border-[#24321e] hover:border-[#4b6138] p-3 flex items-start gap-3'
+      }`}
     >
       <Link
         href={`/fast-browser/news/${item.id}`}
-        className="feed-media relative block rounded-xl overflow-hidden bg-black border border-[#2b3b24] shrink-0 w-24 h-16 sm:w-28 sm:h-20"
+        className={`relative block rounded-xl overflow-hidden bg-black border shrink-0 transition-all duration-200 ${
+          isHighlighted
+            ? 'w-full h-56 sm:h-72 border-[#a9c47e]/80'
+            : 'w-24 h-16 sm:w-28 sm:h-20 border-[#2b3b24] flex items-center justify-center'
+        }`}
       >
         {item.video_url ? (
           <>
@@ -88,10 +121,10 @@ function ChannelFeedRow({
               muted
               playsInline
               preload="metadata"
-              className="feed-media-img w-full h-full object-cover"
+              className="w-full h-full object-cover"
             />
-            <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-black/85 text-[9px] font-semibold text-white border border-white/20">
-              <Video className="w-2.5 h-2.5" /> Clip
+            <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-black/85 text-[10px] font-semibold text-white border border-white/20">
+              <Video className="w-3 h-3" /> Clip
             </span>
           </>
         ) : item.image_url ? (
@@ -99,11 +132,11 @@ function ChannelFeedRow({
             <img
               src={item.image_url}
               alt={item.title}
-              className="feed-media-img w-full h-full object-cover"
+              className="w-full h-full object-cover"
             />
             {photoCount > 1 && (
-              <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-black/85 text-[9px] font-semibold text-white border border-white/20">
-                <Images className="w-2.5 h-2.5" /> {photoCount}
+              <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-black/85 text-[10px] font-semibold text-white border border-white/20">
+                <Images className="w-3 h-3" /> {photoCount}
               </span>
             )}
           </>
@@ -114,43 +147,78 @@ function ChannelFeedRow({
         )}
       </Link>
 
-      <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex items-center justify-between gap-2 text-[11px] text-[#b4c2a3]">
-          <div className="flex items-center gap-1.5 min-w-0">
-            {isVerified ? (
-              <span className="inline-flex items-center gap-0.5 text-[#a7c47b] font-medium shrink-0">
-                <BadgeCheck className="w-3 h-3" /> Verified
-              </span>
+      <div className="min-w-0 flex-1 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {profileHref ? (
+              <Link href={profileHref} onClick={(e) => e.stopPropagation()} className="shrink-0">
+                <AuthorAvatar profile={authorProf} fallbackName={item.author_name} size="md" />
+              </Link>
             ) : (
-              <span className="inline-flex items-center gap-0.5 text-[#d9c27b] font-medium shrink-0">
-                <AlertCircle className="w-3 h-3" /> Unverified
-              </span>
+              <AuthorAvatar profile={authorProf} fallbackName={item.author_name} size="md" />
             )}
-            <span className="inline-flex items-center gap-1 truncate">
-              <AuthorAvatar profile={authorProf} fallbackName={item.author_name} />
-              {item.author_id ? (
-                <Link
-                  href={authorProf?.username ? `/fast-browser/u/${authorProf.username}` : `/fast-browser/u/id/${item.author_id}`}
-                  className="text-white hover:underline truncate"
-                >
-                  {authorProf?.username ? `@${authorProf.username}` : authorProf?.full_name || item.author_name || 'User'}
-                </Link>
-              ) : (
-                <span className="truncate text-white">{item.author_name || 'Community'}</span>
-              )}
-            </span>
+
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0">
+                {profileHref ? (
+                  <Link
+                    href={profileHref}
+                    onClick={(e) => e.stopPropagation()}
+                    className="text-xs sm:text-sm font-bold text-white hover:underline truncate"
+                  >
+                    {authorLabel}
+                  </Link>
+                ) : (
+                  <span className="text-xs sm:text-sm font-bold text-white truncate">{authorLabel}</span>
+                )}
+                {isVerified ? (
+                  <span className="inline-flex items-center gap-0.5 text-[10px] text-[#a7c47b] font-medium shrink-0">
+                    <BadgeCheck className="w-3 h-3" /> Verified
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-0.5 text-[10px] text-[#d9c27b] font-medium shrink-0">
+                    <AlertCircle className="w-3 h-3" /> Unverified
+                  </span>
+                )}
+              </div>
+              <div className="text-[11px] text-[#b4c2a3] inline-flex items-center gap-1">
+                <Clock className="w-3 h-3" />
+                {new Date(item.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+              </div>
+            </div>
           </div>
-          <span className="inline-flex items-center gap-1 shrink-0">
-            <Clock className="w-3 h-3" />
-            {new Date(item.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-          </span>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onShare(item);
+            }}
+            aria-label="Share news"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#142012] hover:bg-[#20321d] border border-[#5a7341]/70 text-[11px] font-semibold text-white shrink-0 transition"
+          >
+            {isCopied ? <Check className="w-3.5 h-3.5 text-[#b5cf8a]" /> : <Share2 className="w-3.5 h-3.5 text-[#b5cf8a]" />}
+            <span>{isCopied ? 'Copied' : 'Share'}</span>
+          </button>
         </div>
 
         <Link href={`/fast-browser/news/${item.id}`} className="block">
-          <h3 className="feed-title leading-snug text-[13px] sm:text-sm font-bold text-white/95 line-clamp-2">
+          <h3
+            className={`leading-snug ${
+              isHighlighted
+                ? 'text-base sm:text-lg font-extrabold text-white'
+                : 'text-[13px] sm:text-sm font-bold text-white/95 line-clamp-2'
+            }`}
+          >
             {item.title}
           </h3>
         </Link>
+
+        {isHighlighted && item.content && (
+          <p className="text-xs sm:text-sm text-[#dce5d1] line-clamp-3 leading-relaxed">
+            {item.content}
+          </p>
+        )}
 
         <div className="flex items-center justify-between gap-2 pt-0.5">
           <div className="flex items-center gap-2 min-w-0 text-[11px] text-[#b4c2a3]">
@@ -170,7 +238,10 @@ function ChannelFeedRow({
           {canDelete && (
             <button
               type="button"
-              onClick={() => onDelete('news_posts', item.id)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete('news_posts', item.id);
+              }}
               className="text-[#f29b9b] hover:text-white text-[11px] inline-flex items-center gap-0.5 shrink-0"
             >
               <Trash2 className="w-3 h-3" /> Delete
@@ -181,6 +252,7 @@ function ChannelFeedRow({
     </article>
   );
 }
+
 export default function FastBrowserPage() {
   const [settings, setSettings] = useState<any>(null);
   const [news, setNews] = useState<any[]>([]);
@@ -188,13 +260,17 @@ export default function FastBrowserPage() {
   const [profilesMap, setProfilesMap] = useState<Record<string, any>>({});
   const [user, setUser] = useState<any>(null);
   const [msg, setMsg] = useState('');
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
   const rowElsRef = useRef>(new Map());
   const rafRef = useRef<number | null>(null);
+  const lastScrollYRef = useRef<number>(0);
 
-  const registerRow = (id: string, el: HTMLElement | null) => {
+  const registerRow = useCallback((id: string, el: HTMLElement | null) => {
     if (el) rowElsRef.current.set(id, el);
     else rowElsRef.current.delete(id);
-  };
+  }, []);
 
   async function loadAll() {
     const [{ data: s }, { data: n }, { data: e }, { data: u }] = await Promise.all([
@@ -225,54 +301,93 @@ export default function FastBrowserPage() {
   }, []);
 
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return;
+    lastScrollYRef.current = window.scrollY || 0;
 
-    const ratios = new Map<HTMLElement, number>();
-
-    const obs = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const el = entry.target as HTMLElement;
-          if (!entry.isIntersecting || entry.intersectionRatio <= 0.02) {
-            ratios.delete(el);
-            el.style.setProperty('--focus', '0');
-            el.dataset.inView = '0';
-          } else {
-            ratios.set(el, entry.intersectionRatio);
-            // Any news post in the reader's view expands smoothly; stronger zoom near full visibility
-            const focus = Math.min(1, 0.55 + entry.intersectionRatio * 0.45);
-            el.style.setProperty('--focus', focus.toFixed(3));
-            el.dataset.inView = '1';
-          }
-        }
-      },
-      {
-        threshold: [0, 0.05, 0.25, 0.5, 0.75, 1],
-        rootMargin: '0px 0px -48px 0px',
-      }
-    );
-
-    rowElsRef.current.forEach((el) => obs.observe(el));
-
-    const onScrollCheck = () => {
+    const pickDirectionalHighlight = () => {
+      rafRef.current = null;
       const vh = window.innerHeight || 800;
-      rowElsRef.current.forEach((el) => {
+      const currentY = window.scrollY || 0;
+      const delta = currentY - lastScrollYRef.current;
+      lastScrollYRef.current = currentY;
+
+      // Directional reading line: slightly lower when scrolling forward, higher when scrolling backward
+      const targetY =
+        delta > 2 ? vh * 0.56 : delta < -2 ? vh * 0.30 : vh * 0.44;
+
+      const orderedIds = news.map((n) => String(n.id));
+      let bestId: string | null = null;
+      let bestScore = Infinity;
+
+      orderedIds.forEach((id, idx) => {
+        const el = rowElsRef.current.get(id);
+        if (!el) return;
         const rect = el.getBoundingClientRect();
-        const visible = rect.bottom > 64 && rect.top < vh - 48;
-        if (!visible) {
-          el.style.setProperty('--focus', '0');
-          el.dataset.inView = '0';
+        if (rect.bottom < 72 || rect.top > vh - 56) return;
+
+        const rowCenter = rect.top + rect.height * 0.5;
+        const dist = Math.abs(rowCenter - targetY);
+        // Tiny directional tie-breaker so forward scrolls step to the next card and backward scrolls step back
+        const dirBias = delta > 2 ? -idx * 2 : delta < -2 ? idx * 2 : 0;
+        const score = dist + dirBias;
+        if (score < bestScore) {
+          bestScore = score;
+          bestId = id;
         }
       });
+
+      if (bestId) {
+        setHighlightedId((prev) => (prev === bestId ? prev : bestId));
+      }
     };
 
-    window.addEventListener('scroll', onScrollCheck, { passive: true });
-    onScrollCheck();
+    const schedule = () => {
+      if (rafRef.current == null) {
+        rafRef.current = window.requestAnimationFrame(pickDirectionalHighlight);
+      }
+    };
+
+    const initTimer = window.setTimeout(pickDirectionalHighlight, 100);
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('touchmove', schedule, { passive: true });
+    window.addEventListener('scrollend', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+
     return () => {
-      obs.disconnect();
-      window.removeEventListener('scroll', onScrollCheck);
+      window.clearTimeout(initTimer);
+      if (rafRef.current != null) window.cancelAnimationFrame(rafRef.current);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('touchmove', schedule);
+      window.removeEventListener('scrollend', schedule);
+      window.removeEventListener('resize', schedule);
     };
   }, [news]);
+
+  async function handleShare(item: any) {
+    const shareUrl = `${window.location.origin}/fast-browser/news/${item.id}`;
+    const shareData = {
+      title: item.title || 'ABA Browser News',
+      text: item.title || 'Check out this news story on ABA Browser',
+      url: shareUrl,
+    };
+
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share(shareData);
+        return;
+      }
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedId(String(item.id));
+      setMsg('News link copied to clipboard.');
+      window.setTimeout(() => setCopiedId((prev) => (prev === String(item.id) ? null : prev)), 2000);
+    } catch {
+      setMsg(`Share link: ${shareUrl}`);
+    }
+  }
 
   async function handleDelete(table: 'news_posts' | 'events', id: string) {
     const { error } = await supabase.from(table).delete().eq('id', id);
@@ -347,7 +462,11 @@ export default function FastBrowserPage() {
                   item={item}
                   profilesMap={profilesMap}
                   userId={user?.id || null}
+                  isHighlighted={highlightedId === String(item.id)}
+                  copiedId={copiedId}
                   registerRow={registerRow}
+                  onSelect={setHighlightedId}
+                  onShare={handleShare}
                   onDelete={handleDelete}
                 />
               ))}
@@ -371,7 +490,7 @@ export default function FastBrowserPage() {
             <div className="space-y-3">
               {events.map((ev) => {
                 const isVerified = ev.status === 'approved';
-                const canDelete = user && user.id === ev.author_id;
+                const canDelete = Boolean(user && user.id === ev.author_id);
                 const orgProf = ev.author_id ? profilesMap[ev.author_id] : null;
                 return (
                   <div key={ev.id} className="bg-[#080d07] border border-[#24321e] rounded-2xl overflow-hidden shadow-lg shadow-black/50">
@@ -407,9 +526,9 @@ export default function FastBrowserPage() {
                       {ev.author_id && (
                         <Link
                           href={orgProf?.username ? `/fast-browser/u/${orgProf.username}` : `/fast-browser/u/id/${ev.author_id}`}
-                          className="inline-flex items-center gap-1.5 text-xs text-white hover:underline"
+                          className="inline-flex items-center gap-2 text-xs text-white hover:underline"
                         >
-                          <AuthorAvatar profile={orgProf} fallbackName={ev.author_name} />
+                          <AuthorAvatar profile={orgProf} fallbackName={ev.author_name} size="sm" />
                           <span>{orgProf?.username ? `@${orgProf.username}` : 'View Profile'}</span>
                         </Link>
                       )}
