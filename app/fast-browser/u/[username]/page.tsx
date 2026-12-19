@@ -1,0 +1,255 @@
+'use client';
+
+import { Suspense, useEffect, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { supabase } from '@/lib/supabase';
+import { getCurrentProfile, isProfileComplete } from '@/lib/profile';
+import { ArrowLeft, Bell, BellOff, UserPlus, UserCheck, Copy, Check, Globe } from 'lucide-react';
+
+export default function PublicProfilePage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-[#070b14] text-white flex items-center justify-center text-sm text-slate-400">
+          Loading profile...
+        </main>
+      }
+    >
+      <PublicProfileContent />
+    </Suspense>
+  );
+}
+
+function PublicProfileContent() {
+  const params = useParams<{ username: string }>();
+  const router = useRouter();
+  const targetUsername = (params?.username || '').toLowerCase();
+
+  const [target, setTarget] = useState<any>(null);
+  const [me, setMe] = useState<any>(null);
+  const [myProfile, setMyProfile] = useState<any>(null);
+  const [friendStatus, setFriendStatus] = useState<'none' | 'pending_sent' | 'pending_received' | 'accepted'>('none');
+  const [notifEnabled, setNotifEnabled] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function load() {
+      const [{ data: prof }, { user, profile }] = await Promise.all([
+        supabase.from('profiles').select('*').eq('username', targetUsername).maybeSingle(),
+        getCurrentProfile(),
+      ]);
+      setTarget(prof);
+      setMe(user);
+      setMyProfile(profile);
+
+      if (user && prof && user.id !== prof.id) {
+        const [{ data: reqs }, { data: sub }] = await Promise.all([
+          supabase
+            .from('friend_requests')
+            .select('*')
+            .or(
+              `and(requester_id.eq.${user.id},recipient_id.eq.${prof.id}),and(requester_id.eq.${prof.id},recipient_id.eq.${user.id})`
+            )
+            .maybeSingle(),
+          supabase
+            .from('post_notifications')
+            .select('*')
+            .eq('subscriber_id', user.id)
+            .eq('creator_id', prof.id)
+            .maybeSingle(),
+        ]);
+
+        if (reqs?.status === 'accepted') setFriendStatus('accepted');
+        else if (reqs?.status === 'pending' && reqs.requester_id === user.id) setFriendStatus('pending_sent');
+        else if (reqs?.status === 'pending' && reqs.recipient_id === user.id) setFriendStatus('pending_received');
+        else setFriendStatus('none');
+
+        setNotifEnabled(Boolean(sub?.enabled));
+      }
+      setLoading(false);
+    }
+    if (targetUsername) load();
+  }, [targetUsername]);
+
+  function requireCompleteProfile(): boolean {
+    if (!me) {
+      router.push('/fast-browser/profile');
+      return false;
+    }
+    if (!isProfileComplete(myProfile)) {
+      setMsg('Complete your profile (username, full name, phone, bio) before adding friends or turning on alerts.');
+      return false;
+    }
+    return true;
+  }
+
+  async function handleFriendAction() {
+    if (!requireCompleteProfile() || !target) return;
+    if (friendStatus === 'none') {
+      const { error } = await supabase.from('friend_requests').insert({
+        requester_id: me.id,
+        recipient_id: target.id,
+        status: 'pending',
+      });
+      if (error) setMsg(error.message);
+      else {
+        setFriendStatus('pending_sent');
+        setMsg('Friend request sent!');
+      }
+    } else if (friendStatus === 'pending_received') {
+      await supabase
+        .from('friend_requests')
+        .update({ status: 'accepted' })
+        .eq('requester_id', target.id)
+        .eq('recipient_id', me.id);
+      setFriendStatus('accepted');
+      setMsg('Friend request accepted!');
+    }
+  }
+
+  async function handleToggleNotify() {
+    if (!requireCompleteProfile() || !target) return;
+    const next = !notifEnabled;
+    const { error } = await supabase.from('post_notifications').upsert(
+      { subscriber_id: me.id, creator_id: target.id, enabled: next },
+      { onConflict: 'subscriber_id,creator_id' }
+    );
+    if (error) setMsg(error.message);
+    else {
+      setNotifEnabled(next);
+      setMsg(next ? 'Post notifications turned ON.' : 'Post notifications turned OFF.');
+    }
+  }
+
+  function copyShareLink() {
+    navigator.clipboard.writeText(window.location.href);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  if (loading) {
+    return <main className="min-h-screen bg-[#070b14] text-white flex items-center justify-center text-sm text-slate-400">Loading profile...</main>;
+  }
+
+  if (!target) {
+    return (
+      <main className="min-h-screen bg-[#070b14] text-white p-6">
+        <div className="max-w-2xl mx-auto space-y-4">
+          <Link href="/fast-browser" className="text-blue-400 text-sm inline-flex items-center gap-1.5">
+            <ArrowLeft className="w-4 h-4" /> Back to Feed
+          </Link>
+          <div className="bg-slate-900 border border-white/10 rounded-3xl p-8 text-center">Profile not found.</div>
+        </div>
+      </main>
+    );
+  }
+
+  const links = [
+    ['X', target.x_url],
+    ['Instagram', target.instagram_url],
+    ['TikTok', target.tiktok_url],
+    ['YouTube', target.youtube_url],
+    ['Website', target.website_url],
+  ].filter(([, url]) => Boolean(url));
+
+  const isSelf = me && me.id === target.id;
+
+  return (
+    <main className="min-h-screen bg-[#070b14] text-white pb-16">
+      <header className="sticky top-0 z-20 bg-[#070b14]/85 backdrop-blur-xl border-b border-white/10">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+          <Link href="/fast-browser" className="text-slate-300 hover:text-white text-sm inline-flex items-center gap-2 font-medium">
+            <ArrowLeft className="w-4 h-4" /> Back to Feed
+          </Link>
+          <button onClick={copyShareLink} className="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5">
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? 'Copied' : 'Share Link'}
+          </button>
+        </div>
+      </header>
+
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-8 space-y-5">
+        {msg && <div className="bg-blue-950/60 border border-blue-700/50 text-blue-200 px-4 py-3 rounded-2xl text-sm">{msg}</div>}
+
+        <div className="bg-slate-900/80 border border-white/10 rounded-3xl overflow-hidden">
+          <div className="h-40 sm:h-52 w-full bg-gradient-to-r from-blue-950 via-slate-900 to-indigo-950">
+            {target.banner_url && (
+              <img src={target.banner_url} alt="Profile banner" className="w-full h-full object-cover" />
+            )}
+          </div>
+          <div className="px-6 pb-6 -mt-12 sm:-mt-14 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="flex items-end gap-4">
+                <div className="h-24 w-24 sm:h-28 sm:w-28 rounded-full ring-4 ring-slate-900 bg-slate-800 overflow-hidden shrink-0">
+                  {target.avatar_url ? (
+                    <img src={target.avatar_url} alt={target.full_name || target.username} className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-2xl font-bold text-slate-400">
+                      {(target.full_name || target.username || 'A')[0]?.toUpperCase()}
+                    </div>
+                  )}
+                </div>
+                <div className="pb-1">
+                  <h1 className="text-2xl font-extrabold">{target.full_name || target.username}</h1>
+                  <p className="text-blue-400 text-sm font-mono">@{target.username}</p>
+                </div>
+              </div>
+
+            {!isSelf && (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={handleFriendAction}
+                  disabled={friendStatus === 'pending_sent' || friendStatus === 'accepted'}
+                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  {friendStatus === 'accepted' ? (
+                    <><UserCheck className="w-4 h-4" /> Friends</>
+                  ) : friendStatus === 'pending_sent' ? (
+                    'Request Sent'
+                  ) : friendStatus === 'pending_received' ? (
+                    'Accept Request'
+                  ) : (
+                    <><UserPlus className="w-4 h-4" /> Add Friend</>
+                  )}
+                </button>
+                <button
+                  onClick={handleToggleNotify}
+                  className={`px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 border ${
+                    notifEnabled
+                      ? 'bg-amber-500/20 border-amber-500/40 text-amber-300'
+                      : 'bg-slate-800 border-white/10 text-slate-200'
+                  }`}
+                >
+                  {notifEnabled ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
+                  {notifEnabled ? 'Alerts On' : 'Notify Posts'}
+                </button>
+              </div>
+            )}
+          </div>
+
+            {target.bio && <p className="text-slate-300 text-sm leading-relaxed">{target.bio}</p>}
+
+            {links.length > 0 && (
+              <div className="flex flex-wrap gap-2 pt-2">
+                {links.map(([label, url]) => (
+                  <a
+                    key={label}
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-xl bg-slate-950 border border-white/10 hover:border-blue-500/40 text-xs text-slate-200 inline-flex items-center gap-1.5"
+                  >
+                    <Globe className="w-3.5 h-3.5 text-blue-400" /> {label}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}
