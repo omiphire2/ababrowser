@@ -478,7 +478,7 @@ export default function ProfilePage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-slate-400 mb-1">Phone Number *</label>
+                    <label className="block text-xs text-slate-400 mb-1">Phone Number (optional)</label>
                     <input
                       required
                       placeholder="+234 800 000 0000"
