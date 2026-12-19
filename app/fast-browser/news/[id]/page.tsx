@@ -22,6 +22,73 @@ function buildPostShareUrl(post: any, authorProfile: any) {
   return `${window.location.origin}/fast-browser/news/${post.id}?by=${encodeURIComponent(uname)}&t=${encodeURIComponent(titleSlug)}`;
 }
 
+
+function PostShareBar({ post, authorProfile }: { post: any; authorProfile?: any }) {
+  const [copied, setCopied] = useState(false);
+  const shareUrl = buildPostShareUrl(post, authorProfile);
+  const text = post?.title || 'Check out this news story on ABA Browser';
+
+  async function handleNativeShare() {
+    if (!shareUrl) return;
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({ title: text, text, url: shareUrl });
+        return;
+      }
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
+    }
+    await handleCopy();
+  }
+
+  async function handleCopy() {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {}
+  }
+
+  const waHref = `https://wa.me/?text=${encodeURIComponent(`${text} ${shareUrl}`)}`;
+  const xHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`;
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[#24321e]">
+      <button
+        type="button"
+        onClick={handleNativeShare}
+        className="px-3.5 py-2 rounded-xl bg-[#3d522b] hover:bg-[#4e6937] border border-[#9cb575]/60 text-xs font-bold text-white transition"
+      >
+        Share
+      </button>
+      <button
+        type="button"
+        onClick={handleCopy}
+        className="px-3.5 py-2 rounded-xl bg-[#142012] hover:bg-[#20321d] border border-[#6e874c]/80 text-xs font-semibold text-[#d5e8b2] transition"
+      >
+        {copied ? 'Link Copied' : 'Copy Link'}
+      </button>
+      <a
+        href={waHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="px-3.5 py-2 rounded-xl bg-[#0e150c] hover:bg-[#182315] border border-[#3c4f31] text-xs font-semibold text-white transition"
+      >
+        WhatsApp
+      </a>
+      <a
+        href={xHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="px-3.5 py-2 rounded-xl bg-[#0e150c] hover:bg-[#182315] border border-[#3c4f31] text-xs font-semibold text-white transition"
+      >
+        X
+      </a>
+    </div>
+  );
+}
+
 export default function NewsDetailPage() {
   return (
     <Suspense
@@ -210,7 +277,8 @@ function NewsDetailContent() {
         <div className="bg-slate-900/60 border border-white/10 rounded-3xl p-5 sm:p-8">
           <p className="text-slate-200 text-base sm:text-lg leading-relaxed whitespace-pre-line">{post.content}</p>
         </div>
-      </article>
+        <PostShareBar post={post} authorProfile={authorProfile} />
+</article>
     </main>
   );
 }

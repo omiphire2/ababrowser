@@ -465,6 +465,7 @@ export default function FastBrowserPage() {
   const [msg, setMsg] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
   const isAdmin = (user?.email || '').toLowerCase() === 'honourmoses@gmail.com';
 
   async function loadAll() {
@@ -493,6 +494,10 @@ export default function FastBrowserPage() {
 
   useEffect(() => {
     loadAll();
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user || null);
+    });
+    return () => sub?.subscription?.unsubscribe();
   }, []);
 
   const sliderSlides = useMemo(() => {
@@ -568,7 +573,7 @@ export default function FastBrowserPage() {
 
           <div className="flex items-center gap-2">
             {user ? (
-              <div className="relative">
+              <div className="relative" ref={menuRef}>
                 <button
                   type="button"
                   onClick={() => setMenuOpen((o) => !o)}
