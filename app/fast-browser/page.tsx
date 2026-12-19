@@ -73,6 +73,7 @@ function ChannelFeedRow({
     <article
       ref={(el) => registerRow(id, el)}
       data-feed-id={id}
+      data-in-view="0"
       style={{ '--focus': 0 } as React.CSSProperties}
       className="feed-row group rounded-2xl border bg-[#080d07] border-[#24321e] p-3 flex flex-col sm:flex-row items-stretch sm:items-start gap-3 transition-[border-color,background-color] duration-150"
     >
@@ -224,44 +225,51 @@ export default function FastBrowserPage() {
   }, []);
 
   useEffect(() => {
-    const updateScrollFocus = () => {
-      rafRef.current = null;
-      const vh = window.innerHeight || 800;
-      const centerTarget = vh * 0.44;
-      const radius = vh * 0.52;
+    if (typeof IntersectionObserver === 'undefined') return;
 
+    const ratios = new Map<HTMLElement, number>();
+
+    const obs = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const el = entry.target as HTMLElement;
+          if (!entry.isIntersecting || entry.intersectionRatio <= 0.02) {
+            ratios.delete(el);
+            el.style.setProperty('--focus', '0');
+            el.dataset.inView = '0';
+          } else {
+            ratios.set(el, entry.intersectionRatio);
+            // Any news post in the reader's view expands smoothly; stronger zoom near full visibility
+            const focus = Math.min(1, 0.55 + entry.intersectionRatio * 0.45);
+            el.style.setProperty('--focus', focus.toFixed(3));
+            el.dataset.inView = '1';
+          }
+        }
+      },
+      {
+        threshold: [0, 0.05, 0.25, 0.5, 0.75, 1],
+        rootMargin: '0px 0px -48px 0px',
+      }
+    );
+
+    rowElsRef.current.forEach((el) => obs.observe(el));
+
+    const onScrollCheck = () => {
+      const vh = window.innerHeight || 800;
       rowElsRef.current.forEach((el) => {
         const rect = el.getBoundingClientRect();
-        if (rect.bottom < 0 || rect.top > vh) {
+        const visible = rect.bottom > 64 && rect.top < vh - 48;
+        if (!visible) {
           el.style.setProperty('--focus', '0');
-          return;
+          el.dataset.inView = '0';
         }
-        const rowCenter = rect.top + rect.height * 0.5;
-        const dist = Math.abs(rowCenter - centerTarget);
-        const raw = Math.max(0, Math.min(1, 1 - dist / radius));
-        const eased = Math.pow(raw, 0.72);
-        el.style.setProperty('--focus', eased.toFixed(3));
       });
     };
 
-    const onScrollOrResize = () => {
-      if (rafRef.current == null) {
-        rafRef.current = window.requestAnimationFrame(updateScrollFocus);
-      }
-    };
-
-    const timer = window.setTimeout(updateScrollFocus, 80);
-    window.addEventListener('scroll', onScrollOrResize, { passive: true });
-    window.addEventListener('touchmove', onScrollOrResize, { passive: true });
-    window.addEventListener('scrollend', onScrollOrResize, { passive: true });
-    window.addEventListener('resize', onScrollOrResize, { passive: true });
+    window.addEventListener('scroll', onScrollCheck, { passive: true });
     return () => {
-      window.clearTimeout(timer);
-      if (rafRef.current != null) window.cancelAnimationFrame(rafRef.current);
-      window.removeEventListener('scroll', onScrollOrResize);
-      window.removeEventListener('touchmove', onScrollOrResize);
-      window.removeEventListener('scrollend', onScrollOrResize);
-      window.removeEventListener('resize', onScrollOrResize);
+      obs.disconnect();
+      window.removeEventListener('scroll', onScrollCheck);
     };
   }, [news.length]);
 
