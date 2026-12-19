@@ -227,8 +227,8 @@ export default function FastBrowserPage() {
     const updateScrollFocus = () => {
       rafRef.current = null;
       const vh = window.innerHeight || 800;
-      const centerTarget = vh * 0.46;
-      const radius = vh * 0.34;
+      const centerTarget = vh * 0.44;
+      const radius = vh * 0.52;
 
       rowElsRef.current.forEach((el) => {
         const rect = el.getBoundingClientRect();
@@ -238,8 +238,8 @@ export default function FastBrowserPage() {
         }
         const rowCenter = rect.top + rect.height * 0.5;
         const dist = Math.abs(rowCenter - centerTarget);
-        const raw = Math.max(0, 1 - dist / radius);
-        const eased = raw * raw * (3 - 2 * raw);
+        const raw = Math.max(0, Math.min(1, 1 - dist / radius));
+        const eased = Math.pow(raw, 0.72);
         el.style.setProperty('--focus', eased.toFixed(3));
       });
     };
@@ -252,11 +252,15 @@ export default function FastBrowserPage() {
 
     const timer = window.setTimeout(updateScrollFocus, 80);
     window.addEventListener('scroll', onScrollOrResize, { passive: true });
+    window.addEventListener('touchmove', onScrollOrResize, { passive: true });
+    window.addEventListener('scrollend', onScrollOrResize, { passive: true });
     window.addEventListener('resize', onScrollOrResize, { passive: true });
     return () => {
       window.clearTimeout(timer);
       if (rafRef.current != null) window.cancelAnimationFrame(rafRef.current);
       window.removeEventListener('scroll', onScrollOrResize);
+      window.removeEventListener('touchmove', onScrollOrResize);
+      window.removeEventListener('scrollend', onScrollOrResize);
       window.removeEventListener('resize', onScrollOrResize);
     };
   }, [news.length]);
