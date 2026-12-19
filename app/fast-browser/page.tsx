@@ -551,6 +551,17 @@ export default function FastBrowserPage() {
     }
   }
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [menuOpen]);
+
   return (
     <main className="min-h-screen bg-[#050805] text-white pb-24 sm:pb-12">
       <header className="sticky top-0 z-20 bg-[#050805]/92 backdrop-blur-xl border-b border-[#24321e]">
