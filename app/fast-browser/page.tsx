@@ -464,6 +464,8 @@ export default function FastBrowserPage() {
   const [user, setUser] = useState<any>(null);
   const [msg, setMsg] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const isAdmin = (user?.email || '').toLowerCase() === 'honourmoses@gmail.com';
 
   async function loadAll() {
     const [{ data: s }, { data: n }, { data: e }, { data: u }] = await Promise.all([
@@ -506,7 +508,10 @@ export default function FastBrowserPage() {
   }, [news]);
 
   async function handleShare(item: any) {
-    const shareUrl = `${window.location.origin}/fast-browser/news/${item.id}`;
+    const prof = item.author_id ? profilesMap[item.author_id] : null;
+    const uname = (prof?.username || item.author_name || 'user').toString().toLowerCase().replace(/[^a-z0-9]+/g, '');
+    const titleSlug = (item.title || 'story').toString().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 36);
+    const shareUrl = `${window.location.origin}/fast-browser/news/${item.id}?by=${encodeURIComponent(uname)}&t=${encodeURIComponent(titleSlug)}`;
     const shareData = {
       title: item.title || 'ABA Browser News',
       text: item.title || 'Check out this news story on ABA Browser',
@@ -562,12 +567,82 @@ export default function FastBrowserPage() {
           </Link>
 
           <div className="flex items-center gap-2">
-            <Link
-              href="/fast-browser/profile"
-              className="inline-flex items-center gap-1.5 bg-[#0e150c] hover:bg-[#182315] border border-[#3c4f31] transition text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl text-white"
-            >
-              Profile
-            </Link>
+            {user ? (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((o) => !o)}
+                  className="inline-flex items-center gap-1.5 bg-[#0e150c] hover:bg-[#182315] border border-[#6e874c]/80 transition text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl text-white"
+                >
+                  Menu
+                </button>
+                {menuOpen && (
+                  <div className="absolute right-0 mt-2 w-48 rounded-2xl bg-[#0d150c] border border-[#5a7341]/80 shadow-2xl shadow-black/90 p-1.5 z-50 space-y-1">
+                    <Link
+                      href="/fast-browser/profile"
+                      onClick={() => setMenuOpen(false)}
+                      className="block px-3 py-2 rounded-xl text-xs font-semibold text-white hover:bg-[#1c2b19]"
+                    >
+                      Profile
+                    </Link>
+                    <Link
+                      href="/fast-browser"
+                      onClick={() => setMenuOpen(false)}
+                      className="block px-3 py-2 rounded-xl text-xs font-semibold text-[#c5de9d] hover:bg-[#1c2b19]"
+                    >
+                      News Feed
+                    </Link>
+                    <Link
+                      href="/fast-browser/events"
+                      onClick={() => setMenuOpen(false)}
+                      className="block px-3 py-2 rounded-xl text-xs font-semibold text-white hover:bg-[#1c2b19]"
+                    >
+                      Events &amp; Post Event
+                    </Link>
+                    <Link
+                      href="/fast-browser/submit"
+                      onClick={() => setMenuOpen(false)}
+                      className="block px-3 py-2 rounded-xl text-xs font-semibold text-white hover:bg-[#1c2b19]"
+                    >
+                      Post News
+                    </Link>
+                    {isAdmin && (
+                      <Link
+                        href="/admin"
+                        onClick={() => setMenuOpen(false)}
+                        className="block px-3 py-2 rounded-xl text-xs font-bold text-[#a9c47e] hover:bg-[#1c2b19] border-t border-[#24321e]"
+                      >
+                        Admin Panel
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await supabase.auth.signOut();
+                        setMenuOpen(false);
+                        setUser(null);
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-[#f29b9b] hover:bg-[#231414]"
+                    >
+                      Sign Out
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() =>
+                  supabase.auth.signInWithOAuth({
+                    provider: 'google',
+                    options: { redirectTo: `${window.location.origin}/fast-browser` },
+                  })
+                }
+                className="inline-flex items-center gap-1.5 bg-[#27361f] hover:bg-[#364b2b] border border-[#8aa363]/70 transition text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl text-white"
+              >
+                Sign In
+              </button>
+            )}
             <Link
               href="/fast-browser/submit"
               className="hidden sm:inline-flex items-center gap-1.5 bg-[#465c32] hover:bg-[#56703e] active:scale-[0.98] transition text-sm font-semibold px-4 py-2 rounded-xl border border-[#8ba366]/50 text-white"

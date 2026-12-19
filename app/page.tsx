@@ -1,7 +1,53 @@
+'use client';
+
 import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Download, Smartphone, Laptop, Globe } from 'lucide-react';
+
+
+const ADMIN_EMAIL = 'honourmoses@gmail.com';
+
+function HeaderAuthButton() {
+  const [user, setUser] = useState<any>(null);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => setUser(data?.user || null));
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user || null);
+    });
+    return () => sub?.subscription?.unsubscribe();
+  }, []);
+
+  async function signInWithGoogle() {
+    await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: `${window.location.origin}/fast-browser` },
+    });
+  }
+
+  if (!user) {
+    return (
+      <button
+        type="button"
+        onClick={signInWithGoogle}
+        className="text-sm font-semibold px-3.5 py-1.5 rounded-lg bg-[#27361f] hover:bg-[#354a2a] border border-[#8aa363]/70 text-white transition"
+      >
+        Sign In
+      </button>
+    );
+  }
+
+  const isAdmin = (user.email || '').toLowerCase() === ADMIN_EMAIL;
+  return (
+    <a
+      href={isAdmin ? '/admin' : '/fast-browser/profile'}
+      className="text-sm font-semibold px-3.5 py-1.5 rounded-lg bg-[#142012] hover:bg-[#20321d] border border-[#6e874c]/80 text-white transition"
+    >
+      {isAdmin ? 'Admin' : 'Menu'}
+    </a>
+  );
+}
 
 export default function HomePage() {
   return (
@@ -42,7 +88,7 @@ async function HomeContent() {
           <Link href="/fast-browser" className="text-slate-300 hover:text-white flex items-center gap-1.5">
             <Globe className="w-4 h-4" /> News & Events
           </Link>
-          <Link href="/admin" className="text-slate-400 hover:text-white">Admin</Link>
+          <HeaderAuthButton />
         </nav>
       </header>
 
