@@ -98,6 +98,9 @@ function PostEngagementSection({ postId }: { postId: string }) {
   const [commentText, setCommentText] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  const [editingText, setEditingText] = useState('');
+  const [copiedCommentId, setCopiedCommentId] = useState<string | null>(null);
 
   const reactionOptions = [
     { key: 'like', label: 'Like', emoji: '👍' },
@@ -193,6 +196,60 @@ function PostEngagementSection({ postId }: { postId: string }) {
     }
   }
 
+  async function handleSaveEdit(commentId: string) {
+    const trimmed = editingText.trim();
+    if (!trimmed || !userId) return;
+    setStatusMsg(null);
+    const { error } = await supabase
+      .from('news_post_comments')
+      .update({ body: trimmed })
+      .eq('id', commentId)
+      .eq('user_id', userId);
+    if (error) {
+      setStatusMsg(error.message);
+      return;
+    }
+    setEditingCommentId(null);
+    setEditingText('');
+    await loadEngagement();
+  }
+
+  async function handleDeleteComment(commentId: string) {
+    if (!userId) return;
+    setStatusMsg(null);
+    const { error } = await supabase
+      .from('news_post_comments')
+      .delete()
+      .eq('id', commentId)
+      .eq('user_id', userId);
+    if (error) {
+      setStatusMsg(error.message);
+      return;
+    }
+    await loadEngagement();
+  }
+
+  async function handleShareComment(comment: any) {
+    const url = `${window.location.origin}/fast-browser/news/${encodeURIComponent(postId)}#comment-${comment.id}`;
+    const shareText = `${comment.author_name || 'User'}: "${comment.body}"`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Comment on ABA Browser', text: shareText, url });
+        return;
+      } catch {
+        // User cancelled or share failed; fall back to clipboard
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(`${shareText}
+${url}`);
+      setCopiedCommentId(comment.id);
+      setTimeout(() => setCopiedCommentId((prev) => (prev === comment.id ? null : prev)), 2000);
+    } catch {
+      setStatusMsg(`Share link: ${url}`);
+    }
+  }
+
   return (
     <section className="mt-6 space-y-5 rounded-3xl border border-white/10 bg-slate-900/60 p-5 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
@@ -243,18 +300,88 @@ function PostEngagementSection({ postId }: { postId: string }) {
           <p className="text-xs text-slate-400">No comments yet. Be the first to reply.</p>
         ) : (
           <div className="space-y-2.5">
-            {comments.map((c) => (
-              <div key={c.id} className="rounded-2xl border border-white/10 bg-slate-950/50 p-3 space-y-1">
-                <div className="flex items-center justify-between text-[11px] text-slate-400">
-                  <span className="font-semibold text-slate-200">
-                    {c.author_name || 'User'}
-                    {c.author_username ? ` (@${c.author_username})` : ''}
-                  </span>
-                  <span>{c.created_at ? new Date(c.created_at).toLocaleString() : ''}</span>
+            {comments.map((c) => {
+              const isOwnComment = Boolean(userId && c.user_id === userId);
+              const isEditing = editingCommentId === c.id;
+              return (
+                <div
+                  key={c.id}
+                  id={`comment-${c.id}`}
+                  className="rounded-2xl border border-white/10 bg-slate-950/50 p-3 space-y-1.5"
+                >
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+                    <span className="font-semibold text-slate-200">
+                      {c.author_name || 'User'}
+                      {c.author_username ? ` (@${c.author_username})` : ''}
+                    </span>
+                    <span>{c.created_at ? new Date(c.created_at).toLocaleString() : ''}</span>
+                  </div>
+
+                  {isEditing ? (
+                    <div className="space-y-2 pt-1">
+                      <textarea
+                        value={editingText}
+                        onChange={(e) => setEditingText(e.target.value)}
+                        rows={2}
+                        className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white focus:border-[#9cb575] focus:outline-none"
+                      />
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleSaveEdit(c.id)}
+                          className="rounded-lg bg-[#9cb575] px-3 py-1 text-[11px] font-bold text-slate-950"
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingCommentId(null);
+                            setEditingText('');
+                          }}
+                          className="rounded-lg border border-white/15 px-3 py-1 text-[11px] text-slate-300"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-200 whitespace-pre-line">{c.body}</p>
+                  )}
+
+                  <div className="flex items-center gap-3 pt-1 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => handleShareComment(c)}
+                      className="text-[#9cb575] hover:underline"
+                    >
+                      {copiedCommentId === c.id ? 'Copied!' : 'Share'}
+                    </button>
+                    {isOwnComment && !isEditing && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingCommentId(c.id);
+                            setEditingText(c.body || '');
+                          }}
+                          className="text-blue-300 hover:underline"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteComment(c.id)}
+                          className="text-rose-400 hover:underline"
+                        >
+                          Delete
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
-                <p className="text-xs text-slate-200 whitespace-pre-line">{c.body}</p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
