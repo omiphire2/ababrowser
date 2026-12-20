@@ -2,7 +2,7 @@
 
 import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
-import { Suspense } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Download, Smartphone, Laptop, Globe } from 'lucide-react';
 
 
