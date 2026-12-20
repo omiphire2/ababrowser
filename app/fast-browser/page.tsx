@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
+import FeedPostControls from '@/components/FeedPostControls';
 import {
   Calendar,
   MapPin,
@@ -263,7 +264,6 @@ function FeaturedNewsSlider({
                         <h1 className="text-sm sm:text-base font-extrabold text-white leading-tight line-clamp-1 drop-shadow">
                           {slide.title}
                         </h1>
-          <Link href="/community" className="px-3 py-1.5 rounded-full bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white">Community Hub</Link>
                         {slide.content && (
                           <p className="text-[11px] text-[#dce5d1] line-clamp-1 drop-shadow">
                             {slide.content}
@@ -328,10 +328,13 @@ function ChannelFeedRow({
   const profileHref = getProfileHref(item, authorProf);
   const authorLabel = getAuthorLabel(item, authorProf);
   const isCopied = copiedId === id;
+  const [hiddenLocally, setHiddenLocally] = useState(false);
   const photoCount = Math.max(
     Array.isArray(item.gallery_urls) ? item.gallery_urls.length : 0,
     item.image_url ? 1 : 0
   );
+
+  if (hiddenLocally) return null;
 
   return (
     <article className="rounded-2xl border bg-[#080d07] border-[#24321e] hover:border-[#5a7341] p-3.5 space-y-3 transition">
@@ -453,6 +456,12 @@ function ChannelFeedRow({
           </div>
         </div>
       </div>
+          <FeedPostControls
+        postId={id}
+        title={item.title || item.content || id}
+        authorHandle={authorLabel}
+        onHide={() => setHiddenLocally(true)}
+      />
     </article>
   );
 }
