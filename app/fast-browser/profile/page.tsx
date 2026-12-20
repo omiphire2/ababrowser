@@ -216,7 +216,6 @@ export default function ProfilePage() {
     if (!user) return;
     setSaving(true);
 
-
     setMsg('');
 
     const cleanUsername = username.trim().toLowerCase().replace(/^@+/, '');
