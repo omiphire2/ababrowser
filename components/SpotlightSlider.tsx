@@ -118,13 +118,21 @@ export default function SpotlightSlider({
 
             return (
               <div key={String(slide.id)} className="min-w-full relative">
-                <div className="relative h-56 sm:h-64 w-full bg-black">
+                <div className="relative h-44 sm:h-52 w-full bg-black">
                   {media ? (
-                    <img
-                      src={media}
-                      alt={slide.title || 'Spotlight post'}
-                      className="w-full h-full object-cover opacity-85"
-                    />
+                    <>
+                      <img
+                        src={media}
+                        alt=""
+                        aria-hidden="true"
+                        className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-35 pointer-events-none"
+                      />
+                      <img
+                        src={media}
+                        alt={slide.title || 'Spotlight post'}
+                        className="relative z-[1] w-full h-full object-contain"
+                      />
+                    </>
                   ) : (
                     <div className="w-full h-full bg-gradient-to-br from-[#1b2b15] to-[#080d07]" />
                   )}
