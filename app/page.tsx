@@ -19,33 +19,49 @@ function HeaderAuthButton() {
     return () => sub?.subscription?.unsubscribe();
   }, []);
 
-  async function signInWithGoogle() {
+  const handleGoogleSignIn = async () => {
     await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/fast-browser` },
+      options: {
+        redirectTo: `${window.location.origin}`,
+      },
     });
-  }
+  };
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+  };
+
+  const isAdmin = user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
   if (!user) {
     return (
       <button
-        type="button"
-        onClick={signInWithGoogle}
-        className="text-sm font-semibold px-3.5 py-1.5 rounded-lg bg-[#27361f] hover:bg-[#354a2a] border border-[#8aa363]/70 text-white transition"
+        onClick={handleGoogleSignIn}
+        className="text-sm font-medium text-white/90 hover:text-white transition"
       >
-        Sign In
+        Sign in with Google
       </button>
     );
   }
 
-  const isAdmin = (user.email || '').toLowerCase() === ADMIN_EMAIL;
   return (
-    <a
-      href={isAdmin ? '/admin' : '/fast-browser/profile'}
-      className="text-sm font-semibold px-3.5 py-1.5 rounded-lg bg-[#142012] hover:bg-[#20321d] border border-[#6e874c]/80 text-white transition"
-    >
-      {isAdmin ? 'Admin' : 'Menu'}
-    </a>
+    <div className="flex items-center gap-3">
+      {isAdmin && (
+        <Link
+          href="/admin"
+          className="text-sm font-medium text-emerald-400 hover:text-emerald-300 transition"
+        >
+          Admin Panel
+        </Link>
+      )}
+      <button
+        onClick={handleSignOut}
+        className="text-sm font-medium text-white/80 hover:text-white transition"
+      >
+        Sign out
+      </button>
+    </div>
   );
 }
 
