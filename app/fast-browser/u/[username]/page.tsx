@@ -9,7 +9,7 @@ import ProfilePrivacyEditor from '@/components/ProfilePrivacyEditor';
 import { getCurrentProfile, isProfileComplete } from '@/lib/profile';
 import { ArrowLeft, Bell, BellOff, UserPlus, UserCheck, Copy, Check, Globe } from 'lucide-react';
 
-export default function PublicProfilePage() {
+function UserByUsernameInner() {
   return (
     <Suspense
       fallback={
@@ -490,5 +490,19 @@ function PublicProfileContent() {
         />
       )}
     </main>
+  );
+}
+
+export default function UserByUsernamePage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-[#070b14] text-white flex items-center justify-center text-sm text-slate-400">
+          Loading profile...
+        </main>
+      }
+    >
+      <UserByUsernameInner />
+    </Suspense>
   );
 }

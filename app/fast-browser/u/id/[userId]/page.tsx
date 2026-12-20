@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { ArrowLeft } from 'lucide-react';
 
-export default function ProfileByIdPage() {
+function UserByIdInner() {
   return (
     <Suspense
       fallback={
@@ -64,5 +64,19 @@ function ProfileByIdContent() {
         )}
       </div>
     </main>
+  );
+}
+
+export default function UserByIdPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-[#070b14] text-white flex items-center justify-center text-sm text-slate-400">
+          Loading profile...
+        </main>
+      }
+    >
+      <UserByIdInner />
+    </Suspense>
   );
 }
