@@ -38,7 +38,7 @@ export async function generateMetadata({
   const supabase = getSupabaseServer();
   if (supabase) {
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('news_posts')
         .select('id, title, content, image_url, gallery_urls, author_name, status')
         .eq('id', id)
