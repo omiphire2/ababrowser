@@ -269,6 +269,72 @@ function PublicProfileContent() {
           </div>
         </div>
       </div>
+          {/* Full Public Profile Details (face verification photo is never exposed to non-owners) */}
+          <div className="mt-4 pt-4 border-t border-white/10 space-y-2 text-xs text-slate-300">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-400">Name</span>
+              <span className="font-medium text-white">{target?.full_name || target?.display_name || target?.username}</span>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-400">Username</span>
+              <span className="font-mono text-blue-400">@{target?.username}</span>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-400">Phone</span>
+              <span>
+                {isFieldHidden(target, 'phone', isOwner) ? (
+                  <em className="text-slate-500">Hidden by owner</em>
+                ) : (
+                  target?.phone || target?.phone_number || '—'
+                )}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-400">Website</span>
+              <span>
+                {isFieldHidden(target, 'website_url', isOwner) ? (
+                  <em className="text-slate-500">Hidden by owner</em>
+                ) : target?.website_url || target?.website ? (
+                  <a
+                    href={target?.website_url || target?.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#9cb575] underline break-all"
+                  >
+                    {target?.website_url || target?.website}
+                  </a>
+                ) : (
+                  '—'
+                )}
+              </span>
+            </div>
+
+            {target?.created_at && (
+              <div className="flex items-center justify-between gap-2 pt-1 text-[11px] text-slate-400">
+                <span>Joined</span>
+                <span>{new Date(target.created_at).toLocaleDateString()}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-4 pt-4 border-t border-white/10 space-y-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">Posts</h3>
+            {isFieldHidden(target, 'posts', isOwner) ? (
+              <p className="text-xs italic text-slate-500">Posts hidden by owner.</p>
+            ) : (
+              <p className="text-xs text-slate-400">
+                See @{target?.username}&apos;s latest posts in{' '}
+                <Link href="/fast-browser" className="text-[#9cb575] underline">
+                  News Feed
+                </Link>
+                .
+              </p>
+            )}
+          </div>
+
           {isOwner && target?.id && (
         <ProfilePrivacyEditor
           userId={target.id}
