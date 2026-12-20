@@ -64,16 +64,12 @@ function PublicProfileContent() {
       setTarget(prof);
       if (prof?.id) {
         const isSelfView = Boolean(user?.id && user.id === prof.id);
-        let q = supabase
+        const { data: postsData, error: postsErr } = await supabase
           .from('news_posts')
           .select('*')
           .eq('author_id', prof.id)
           .order('created_at', { ascending: false })
           .limit(30);
-        if (!isSelfView) {
-          q = q.neq('visibility', 'spotlight_only');
-        }
-        const { data: postsData, error: postsErr } = await q;
         if (!postsErr && Array.isArray(postsData)) {
           setUserPosts(postsData);
         } else {
