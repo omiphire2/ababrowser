@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { createClient } from '@supabase/supabase-js';
 
 const SITE_URL = 'https://www.ababrowser.com';
-const FALLBACK_IMAGE = `${SITE_URL}/icon-512.png`; // replace with a real square image in /public
+const FALLBACK_IMAGE = `${SITE_URL}/og-default.png`; // replace with a real square image in /public
 
 function getSupabaseServer() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
