@@ -245,7 +245,7 @@ export default function SocialHub() {
       <div className="space-y-4">
         {posts.map((post) => {
           const postComments = comments.filter((c) => c.post_id === post.id);
-          const isOpen = !!openComments[post.id];
+          const isOpen = openComments[post.id] ?? true;
           return (
             <article
               key={post.id}
@@ -264,15 +264,20 @@ export default function SocialHub() {
                   {likeCounts[post.id] || 0}
                 </button>
                 <button
-                  onClick={() => setOpenComments((prev) => ({ ...prev, [post.id]: !prev[post.id] }))}
-                  className="flex items-center gap-1.5 hover:text-blue-400"
+                  type="button"
+                  onClick={() => setOpenComments((prev) => ({ ...prev, [post.id]: !(prev[post.id] ?? true) }))}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-800/80 hover:bg-slate-800 text-blue-300"
                 >
                   <MessageCircle className="w-4 h-4" />
-                  {postComments.length}
+                  <span>Comments ({postComments.length})</span>
                 </button>
-                <button onClick={() => repost(post)} className="flex items-center gap-1.5 hover:text-emerald-400">
+                <button
+                  type="button"
+                  onClick={() => repost(post)}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-800/80 hover:bg-slate-800 text-emerald-300"
+                >
                   <Repeat2 className="w-4 h-4" />
-                  Repost
+                  <span>Repost</span>
                 </button>
                 <button onClick={() => sharePost(post.id)} className="flex items-center gap-1.5 hover:text-amber-400">
                   <Share2 className="w-4 h-4" />
