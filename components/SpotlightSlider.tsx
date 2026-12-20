@@ -19,7 +19,7 @@ export default function SpotlightSlider({
   hiddenIds = new Set<string>(),
   copiedId = null,
   onShare,
-  autoPlayMs = 4500,
+  autoPlayMs = 3000,
 }: Props) {
   const slides = useMemo(() => {
     const visible = items.filter((item) => !hiddenIds.has(String(item.id)));

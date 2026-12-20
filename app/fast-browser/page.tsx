@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
 import FeedPostControls from '@/components/FeedPostControls';
+import AdminSpotlightManager from '@/components/AdminSpotlightManager';
+import SpotlightSlider from '@/components/SpotlightSlider';
 import {
   Calendar,
   MapPin,
@@ -700,12 +702,14 @@ export default function FastBrowserPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-7 items-start">
           <section className="lg:col-span-2 space-y-4">
-            <FeaturedNewsSlider
-              slides={sliderSlides}
-              profilesMap={profilesMap}
-              copiedId={copiedId}
-              onShare={handleShare}
-            />
+            <SpotlightSlider
+  items={newsPosts || []}
+  profilesMap={profilesMap || {}}
+  copiedId={copiedId}
+  onShare={handleShare}
+  autoPlayMs={3000}
+/>
+<AdminSpotlightManager onChanged={loadFeed} />
 
             <div className="flex items-center justify-between">
               <h2 className="text-base sm:text-lg font-bold tracking-tight flex items-center gap-2 text-white">
