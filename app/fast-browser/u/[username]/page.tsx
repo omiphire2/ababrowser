@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase } from '@/lib/supabase';
 import { isFieldHidden } from '@/lib/profilePrivacy';
 import ProfilePrivacyEditor from '@/components/ProfilePrivacyEditor';
 import { getCurrentProfile, isProfileComplete } from '@/lib/profile';
