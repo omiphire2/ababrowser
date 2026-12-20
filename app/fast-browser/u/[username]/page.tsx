@@ -10,6 +10,7 @@ import { getCurrentProfile, isProfileComplete } from '@/lib/profile';
 import { ArrowLeft, Bell, BellOff, UserPlus, UserCheck, Copy, Check, Globe } from 'lucide-react';
 
 export default function PublicProfilePage() {
+  return (
     <Suspense
       fallback={
         <main className="min-h-screen bg-[#070b14] text-white flex items-center justify-center text-sm text-slate-400">
