@@ -74,14 +74,14 @@ export async function generateMetadata(
       images: [
         {
           url: image,
-          width: 600,
-          height: 600,
+          width: 1200,
+          height: 630,
           alt: title,
         },
       ],
     },
     twitter: {
-      card: 'summary',
+      card: 'summary_large_image',
       title,
       description,
       images: [image],
