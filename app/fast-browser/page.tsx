@@ -703,13 +703,13 @@ export default function FastBrowserPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-7 items-start">
           <section className="lg:col-span-2 space-y-4">
             <SpotlightSlider
-  items={newsPosts || []}
+  items={news || []}
   profilesMap={profilesMap || {}}
   copiedId={copiedId}
   onShare={handleShare}
   autoPlayMs={3000}
 />
-<AdminSpotlightManager onChanged={loadFeed} />
+<AdminSpotlightManager onChanged={loadAll} />
 
             <div className="flex items-center justify-between">
               <h2 className="text-base sm:text-lg font-bold tracking-tight flex items-center gap-2 text-white">
@@ -727,7 +727,7 @@ export default function FastBrowserPage() {
             )}
 
             <div className="space-y-2.5">
-              {news.map((item) => (
+              {news.filter((n: any) => !n?.spotlight_only).map((item) => (
                 <ChannelFeedRow
                   key={item.id}
                   item={item}
