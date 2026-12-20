@@ -166,12 +166,16 @@ function PublicProfileContent() {
     );
   }
 
+  const socialsHidden = isFieldHidden(target, 'socials', Boolean(me?.id && target?.id && me.id === target.id));
+  const websiteHidden = isFieldHidden(target, 'website_url', Boolean(me?.id && target?.id && me.id === target.id));
   const links = [
-    ['X', isFieldHidden(target, 'socials', Boolean(me?.id && target?.id && me.id === target.id)) ? null : target?.x_url],
-    ['Instagram', isFieldHidden(target, 'socials', Boolean(me?.id && target?.id && me.id === target.id)) ? null : target?.instagram_url],
-    ['TikTok', isFieldHidden(target, 'socials', Boolean(me?.id && target?.id && me.id === target.id)) ? null : target?.tiktok_url],
-    ['YouTube', isFieldHidden(target, 'socials', Boolean(me?.id && target?.id && me.id === target.id)) ? null : target?.youtube_url],
-    ['Website', isFieldHidden(target, 'website', Boolean(me?.id && target?.id && me.id === target.id)) ? null : target?.website_url],
+    ['X', socialsHidden ? null : (target?.x_url || target?.twitter_url)],
+    ['Instagram', socialsHidden ? null : target?.instagram_url],
+    ['Facebook', socialsHidden ? null : target?.facebook_url],
+    ['TikTok', socialsHidden ? null : target?.tiktok_url],
+    ['YouTube', socialsHidden ? null : target?.youtube_url],
+    ['WhatsApp', socialsHidden ? null : target?.whatsapp],
+    ['Website', websiteHidden ? null : target?.website_url],
   ].filter(([, url]) => Boolean(url));
 
   const isSelf = me && me.id === target.id;
@@ -297,14 +301,14 @@ function PublicProfileContent() {
               <span>
                 {isFieldHidden(target, 'website_url', isOwner) ? (
                   <em className="text-slate-500">Hidden by owner</em>
-                ) : target?.website_url || target?.website ? (
+                ) : target?.website_url ? (
                   <a
-                    href={target?.website_url || target?.website}
+                    href={target?.website_url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-[#9cb575] underline break-all"
                   >
-                    {target?.website_url || target?.website}
+                    {target?.website_url}
                   </a>
                 ) : (
                   '—'
