@@ -73,7 +73,7 @@ export async function generateMetadata({
 
   const canonicalUrl = `https://www.ababrowser.com/fast-browser/news/${id}`;
 
-  return {
+    return {
     title,
     description,
     openGraph: {
@@ -81,12 +81,22 @@ export async function generateMetadata({
       description,
       url: canonicalUrl,
       type: 'article',
+      siteName: 'ABA Browser',
       ...(imageUrl
-        ? { images: [{ url: imageUrl, alt: title }] }
+        ? {
+            images: [
+              {
+                url: imageUrl,
+                width: 600,
+                height: 600,
+                alt: title,
+              },
+            ],
+          }
         : {}),
     },
     twitter: {
-      card: imageUrl ? 'summary_large_image' : 'summary',
+      card: 'summary',
       title,
       description,
       ...(imageUrl ? { images: [imageUrl] } : {}),
