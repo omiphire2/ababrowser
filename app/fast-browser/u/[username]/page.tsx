@@ -363,7 +363,7 @@ function PublicProfileContent() {
                 {userPosts.map((post: any) => (
                   <Link
                     key={post.id}
-                    href={post.source_url || `/fast-browser?post=${encodeURIComponent(post.id)}`}
+                    href={`/fast-browser/news/${encodeURIComponent(post.id)}`}
                     className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/30 p-2.5 hover:border-[#9cb575]/50 hover:bg-white/5 transition"
                   >
                     {post.image_url && (
