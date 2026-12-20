@@ -167,10 +167,10 @@ function PublicProfileContent() {
   }
 
   const links = [
-    ['X', isFieldHidden(target, 'website', Boolean(me?.id && target?.id && me.id === target.id)) ? null : target?.x_url],
-    ['Instagram', isFieldHidden(target, 'website', Boolean(me?.id && target?.id && me.id === target.id)) ? null : target?.instagram_url],
-    ['TikTok', isFieldHidden(target, 'website', Boolean(me?.id && target?.id && me.id === target.id)) ? null : target?.tiktok_url],
-    ['YouTube', isFieldHidden(target, 'website', Boolean(me?.id && target?.id && me.id === target.id)) ? null : target?.youtube_url],
+    ['X', isFieldHidden(target, 'socials', Boolean(me?.id && target?.id && me.id === target.id)) ? null : target?.x_url],
+    ['Instagram', isFieldHidden(target, 'socials', Boolean(me?.id && target?.id && me.id === target.id)) ? null : target?.instagram_url],
+    ['TikTok', isFieldHidden(target, 'socials', Boolean(me?.id && target?.id && me.id === target.id)) ? null : target?.tiktok_url],
+    ['YouTube', isFieldHidden(target, 'socials', Boolean(me?.id && target?.id && me.id === target.id)) ? null : target?.youtube_url],
     ['Website', isFieldHidden(target, 'website', Boolean(me?.id && target?.id && me.id === target.id)) ? null : target?.website_url],
   ].filter(([, url]) => Boolean(url));
 
