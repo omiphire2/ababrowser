@@ -89,6 +89,179 @@ function PostShareBar({ post, authorProfile }: { post: any; authorProfile?: any 
   );
 }
 
+
+function PostEngagementSection({ postId }: { postId: string }) {
+  const [userId, setUserId] = useState<string | null>(null);
+  const [profileMeta, setProfileMeta] = useState<{ name: string; username: string }>({ name: 'User', username: '' });
+  const [reactions, setReactions] = useState<Array<{ reaction: string; user_id: string }>>([]);
+  const [comments, setComments] = useState<Array<any>>([]);
+  const [commentText, setCommentText] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+
+  const reactionOptions = [
+    { key: 'like', label: 'Like', emoji: '👍' },
+    { key: 'fire', label: 'Fire', emoji: '🔥' },
+    { key: 'clap', label: 'Clap', emoji: '👏' },
+  ];
+
+  async function loadEngagement() {
+    if (!postId) return;
+    const { data: authData } = await supabase.auth.getUser();
+    const uid = authData?.user?.id || null;
+    setUserId(uid);
+
+    if (uid) {
+      const { data: prof } = await supabase
+        .from('profiles')
+        .select('full_name, username')
+        .eq('id', uid)
+        .maybeSingle();
+      if (prof) {
+        setProfileMeta({
+          name: prof.full_name || prof.username || 'User',
+          username: prof.username || '',
+        });
+      }
+    }
+
+    const [{ data: rx }, { data: cm }] = await Promise.all([
+      supabase.from('news_post_reactions').select('reaction, user_id').eq('post_id', postId),
+      supabase
+        .from('news_post_comments')
+        .select('*')
+        .eq('post_id', postId)
+        .order('created_at', { ascending: false })
+        .limit(100),
+    ]);
+    setReactions(Array.isArray(rx) ? rx : []);
+    setComments(Array.isArray(cm) ? cm : []);
+  }
+
+  useEffect(() => {
+    loadEngagement();
+  }, [postId]);
+
+  async function toggleReaction(key: string) {
+    setStatusMsg(null);
+    if (!userId) {
+      setStatusMsg('Sign in to react to posts.');
+      return;
+    }
+    const existing = reactions.find((r) => r.user_id === userId && r.reaction === key);
+    if (existing) {
+      await supabase
+        .from('news_post_reactions')
+        .delete()
+        .eq('post_id', postId)
+        .eq('user_id', userId)
+        .eq('reaction', key);
+    } else {
+      await supabase
+        .from('news_post_reactions')
+        .insert({ post_id: postId, user_id: userId, reaction: key });
+    }
+    await loadEngagement();
+  }
+
+  async function handleAddComment(e: React.FormEvent) {
+    e.preventDefault();
+    setStatusMsg(null);
+    const trimmed = commentText.trim();
+    if (!trimmed) return;
+    if (!userId) {
+      setStatusMsg('Sign in to post a comment.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const { error } = await supabase.from('news_post_comments').insert({
+        post_id: postId,
+        user_id: userId,
+        author_name: profileMeta.name,
+        author_username: profileMeta.username,
+        body: trimmed,
+      });
+      if (error) {
+        setStatusMsg(error.message);
+      } else {
+        setCommentText('');
+        await loadEngagement();
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <section className="mt-6 space-y-5 rounded-3xl border border-white/10 bg-slate-900/60 p-5 sm:p-6">
+      <div className="flex flex-wrap items-center gap-2">
+        {reactionOptions.map((opt) => {
+          const count = reactions.filter((r) => r.reaction === opt.key).length;
+          const active = Boolean(userId && reactions.some((r) => r.user_id === userId && r.reaction === opt.key));
+          return (
+            <button
+              key={opt.key}
+              type="button"
+              onClick={() => toggleReaction(opt.key)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                active
+                  ? 'border-[#9cb575] bg-[#9cb575]/20 text-[#d8ebb8]'
+                  : 'border-white/15 bg-slate-950/70 text-slate-200 hover:border-white/30'
+              }`}
+            >
+              <span>{opt.emoji}</span>
+              <span>{opt.label}</span>
+              <span className="text-[11px] opacity-80">{count}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {statusMsg && <p className="text-xs text-amber-300">{statusMsg}</p>}
+
+      <div className="space-y-3 border-t border-white/10 pt-4">
+        <h2 className="text-sm font-bold text-white">Comments ({comments.length})</h2>
+        <form onSubmit={handleAddComment} className="flex gap-2">
+          <input
+            type="text"
+            value={commentText}
+            onChange={(e) => setCommentText(e.target.value)}
+            placeholder="Write a comment..."
+            className="flex-1 rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-2 text-sm text-white placeholder:text-slate-500 focus:border-[#9cb575] focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={submitting || !commentText.trim()}
+            className="rounded-xl bg-[#9cb575] px-4 py-2 text-xs font-bold text-slate-950 disabled:opacity-50"
+          >
+            {submitting ? 'Posting...' : 'Post'}
+          </button>
+        </form>
+
+        {comments.length === 0 ? (
+          <p className="text-xs text-slate-400">No comments yet. Be the first to reply.</p>
+        ) : (
+          <div className="space-y-2.5">
+            {comments.map((c) => (
+              <div key={c.id} className="rounded-2xl border border-white/10 bg-slate-950/50 p-3 space-y-1">
+                <div className="flex items-center justify-between text-[11px] text-slate-400">
+                  <span className="font-semibold text-slate-200">
+                    {c.author_name || 'User'}
+                    {c.author_username ? ` (@${c.author_username})` : ''}
+                  </span>
+                  <span>{c.created_at ? new Date(c.created_at).toLocaleString() : ''}</span>
+                </div>
+                <p className="text-xs text-slate-200 whitespace-pre-line">{c.body}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export default function NewsDetailPage() {
   return (
     <Suspense
@@ -278,6 +451,7 @@ function NewsDetailContent() {
           <p className="text-slate-200 text-base sm:text-lg leading-relaxed whitespace-pre-line">{post.content}</p>
         </div>
         <PostShareBar post={post} authorProfile={authorProfile} />
+          <PostEngagementSection postId={String(post.id)} />
 </article>
     </main>
   );
