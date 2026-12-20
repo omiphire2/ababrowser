@@ -37,22 +37,24 @@ export default function ProfilePrivacyEditor({ userId, initialHidden, onSaved }:
 
   return (
     <section className="rounded-2xl border border-[#3a522c] bg-[#0b1308] p-4 space-y-3 text-xs text-white">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-bold text-[#c5de9d]">Profile Visibility</h3>
-          <p className="text-slate-400">Others can see all your details except what you check below.</p>
+          <h3 className="text-sm font-bold text-[#c5de9d]">Hide From Public</h3>
+          <p className="text-slate-400">
+            Username and Full Name are always public. Face Verification Photo is always private.
+          </p>
         </div>
         <button
           type="button"
           onClick={save}
           disabled={saving}
-          className="px-3 py-1.5 rounded-xl bg-[#364b2b] hover:bg-[#466138] border border-[#9bb572]/70 font-semibold disabled:opacity-50"
+          className="px-3 py-1.5 rounded-xl bg-[#364b2b] hover:bg-[#466138] border border-[#9bb572]/70 font-semibold disabled:opacity-50 shrink-0"
         >
           {saving ? 'Saving...' : 'Save'}
         </button>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {PRIVACY_FIELDS.map((field) => {
           const checked = hidden.includes(field.key);
           return (
