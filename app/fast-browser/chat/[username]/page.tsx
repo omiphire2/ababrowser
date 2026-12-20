@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
@@ -14,7 +15,7 @@ const REACTIONS = [
   { key: 'clap', emoji: '👏' },
 ];
 
-export default function FriendChatPage() {
+function ChatPageInner() {
   const params = useParams<{ username: string }>();
   const usernameParam = decodeURIComponent(params?.username || '');
 
@@ -398,5 +399,19 @@ export default function FriendChatPage() {
         </div>
       </form>
     </main>
+  );
+}
+
+export default function ChatPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-[#070b14] text-white flex items-center justify-center text-sm text-slate-400">
+          Loading chat...
+        </main>
+      }
+    >
+      <ChatPageInner />
+    </Suspense>
   );
 }
