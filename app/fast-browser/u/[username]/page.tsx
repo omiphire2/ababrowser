@@ -186,7 +186,7 @@ function PublicProfileContent() {
       e.preventDefault();
       setQuickStatus(null);
       const trimmed = quickMsg.trim();
-      if (!trimmed || !target?.id || !isAcceptedFriend) return;
+      if (!trimmed || !target?.id) return;
       setSendingQuick(true);
       try {
         const { data: auth } = await supabase.auth.getUser();
@@ -306,7 +306,7 @@ function PublicProfileContent() {
                   {notifEnabled ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
                   {notifEnabled ? 'Alerts On' : 'Notify Posts'}
                 </button>
-            {isAcceptedFriend && (
+            {(target?.id || usernameParam) && (
               <>
                 <Link
               href={`/fast-browser/chat/${encodeURIComponent(target?.username || usernameParam)}`}
@@ -327,7 +327,7 @@ function PublicProfileContent() {
             )}
           </div>
 
-            {isAcceptedFriend && showQuickBox && (
+            {showQuickBox && (
               <form onSubmit={handleQuickSend} className="mt-3 space-y-2 rounded-2xl border border-white/10 bg-slate-950/80 p-3">
                 <div className="flex items-center justify-between text-[11px] text-slate-400">
                   <span>Quick Message Box (friends only)</span>
