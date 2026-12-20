@@ -73,20 +73,34 @@ export async function generateMetadata({
 
   const canonicalUrl = `https://www.ababrowser.com/fast-browser/news/${id}`;
 
-    return {
+      const imageMime = imageUrl
+    ? imageUrl.toLowerCase().includes('.png')
+      ? 'image/png'
+      : imageUrl.toLowerCase().includes('.webp')
+        ? 'image/webp'
+        : 'image/jpeg'
+    : undefined;
+
+  return {
+    metadataBase: new URL('https://www.ababrowser.com'),
     title,
     description,
+    alternates: {
+      canonical: canonicalUrl,
+    },
     openGraph: {
       title,
       description,
       url: canonicalUrl,
-      type: 'article',
       siteName: 'ABA Browser',
+      locale: 'en_US',
+      type: 'article',
       ...(imageUrl
         ? {
             images: [
               {
                 url: imageUrl,
+                type: imageMime,
                 width: 600,
                 height: 600,
                 alt: title,
@@ -96,10 +110,19 @@ export async function generateMetadata({
         : {}),
     },
     twitter: {
-      card: 'summary',
+      card: imageUrl ? 'summary_large_image' : 'summary',
       title,
       description,
-      ...(imageUrl ? { images: [imageUrl] } : {}),
+      ...(imageUrl
+        ? {
+            images: [
+              {
+                url: imageUrl,
+                alt: title,
+              },
+            ],
+          }
+        : {}),
     },
   };
 }
