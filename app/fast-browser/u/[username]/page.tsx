@@ -272,6 +272,12 @@ function PublicProfileContent() {
                   {notifEnabled ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
                   {notifEnabled ? 'Alerts On' : 'Notify Posts'}
                 </button>
+            <Link
+              href={`/fast-browser/chat/${encodeURIComponent(target?.username || usernameParam)}`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#9cb575]/40 bg-[#9cb575]/15 px-3.5 py-2 text-xs font-semibold text-[#d8ebb8] hover:bg-[#9cb575]/25"
+            >
+              Message
+            </Link>
               </div>
             )}
           </div>
