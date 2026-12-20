@@ -359,43 +359,37 @@ function PublicProfileContent() {
                 </Link>
               </p>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 {userPosts.map((post: any) => (
-                  <article
+                  <Link
                     key={post.id}
-                    className="rounded-xl border border-white/10 bg-black/30 p-3 space-y-1.5"
+                    href={post.source_url || `/fast-browser?post=${encodeURIComponent(post.id)}`}
+                    className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/30 p-2.5 hover:border-[#9cb575]/50 hover:bg-white/5 transition"
                   >
-                    {post.title && (
-                      <h4 className="text-xs font-bold text-white">{post.title}</h4>
-                    )}
-                    {(post.body || post.content || post.summary) && (
-                      <p className="text-xs text-slate-300 whitespace-pre-line leading-relaxed">
-                        {post.body || post.content || post.summary}
-                      </p>
-                    )}
                     {post.image_url && (
                       <img
                         src={post.image_url}
                         alt={post.title || 'Post attachment'}
-                        className="w-full max-h-60 object-cover rounded-lg border border-white/10"
+                        className="w-16 h-16 shrink-0 object-cover rounded-lg border border-white/10"
                       />
                     )}
-                    <div className="flex items-center justify-between text-[11px] text-slate-400 pt-0.5">
-                      <span>
-                        {post.created_at ? new Date(post.created_at).toLocaleDateString() : ''}
-                      </span>
-                      {post.source_url && (
-                        <a
-                          href={post.source_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[#9cb575] underline"
-                        >
-                          Source
-                        </a>
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      {post.title && (
+                        <h4 className="text-xs font-bold text-white truncate">{post.title}</h4>
                       )}
+                      {(post.body || post.content || post.summary) && (
+                        <p className="text-[11px] text-slate-300 line-clamp-2 leading-snug">
+                          {post.body || post.content || post.summary}
+                        </p>
+                      )}
+                      <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
+                        <span>
+                          {post.created_at ? new Date(post.created_at).toLocaleDateString() : ''}
+                        </span>
+                        <span className="text-[#9cb575] font-medium">Open →</span>
+                      </div>
                     </div>
-                  </article>
+                  </Link>
                 ))}
               </div>
             )}
