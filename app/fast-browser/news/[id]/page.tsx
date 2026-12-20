@@ -1,3 +1,4 @@
+import { connection } from 'next/server';
 import type { Metadata } from 'next';
 import { createClient } from '@supabase/supabase-js';
 
@@ -27,6 +28,7 @@ export async function generateMetadata({
   searchParams: Promise<{ by?: string; t?: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
+  await connection();
   const sp = await searchParams;
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
