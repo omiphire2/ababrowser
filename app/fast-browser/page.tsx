@@ -263,6 +263,7 @@ function FeaturedNewsSlider({
                         <h1 className="text-sm sm:text-base font-extrabold text-white leading-tight line-clamp-1 drop-shadow">
                           {slide.title}
                         </h1>
+          <Link href="/community" className="px-3 py-1.5 rounded-full bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white">Community Hub</Link>
                         {slide.content && (
                           <p className="text-[11px] text-[#dce5d1] line-clamp-1 drop-shadow">
                             {slide.content}
