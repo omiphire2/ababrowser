@@ -37,6 +37,9 @@ export async function generateMetadata({
   let imageUrl: string | null = null;
 
   const supabase = getSupabaseServer();
+  if (!supabase) {
+    excerpt = `dbg:no_client:srk=${process.env.SUPABASE_SERVICE_ROLE_KEY ? 1 : 0},url=${process.env.NEXT_PUBLIC_SUPABASE_URL ? 1 : 0}`;
+  }
   if (supabase) {
     try {
       const { data, error } = await supabase
