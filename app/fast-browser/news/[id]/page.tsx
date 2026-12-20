@@ -19,71 +19,76 @@ function toAbsoluteUrl(raw?: string | null): string {
 }
 
 
-export async function generateMetadata(
-  {
-    params,
-    searchParams,
-  }: {
-    params: Promise<{ id: string }>;
-    searchParams: Promise<{ by?: string; t?: string }>;
-  }
-): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ by?: string; t?: string }>;
+}): Promise<Metadata> {
   const { id } = await params;
   const sp = await searchParams;
 
-  let title = sp.t ? decodeURIComponent(sp.t).trim() : 'ABA Browser Post';
-  let author = sp.by ? `@${sp.by.replace(/^@/, '')}` : '';
-  let description = author ? `Shared by ${author} on ABA Browser` : 'Shared on ABA Browser';
-  let image = FALLBACK_IMAGE;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  try {
-    const sb = getSupabaseServer();
-    if (sb) {
-      const { data } = await sb
-        .from('posts')
-        .select('title, summary, content, image_url, author_username')
+  let title = sp?.t ? decodeURIComponent(sp.t) : 'ABA Browser News';
+  let excerpt = '';
+  let imageUrl: string | null = null;
+
+  if (supabaseUrl && supabaseKey) {
+    try {
+      const supabase = createClient(supabaseUrl, supabaseKey);
+      const { data } = await supabase
+        .from('news_posts')
+        .select('title, excerpt, content, image_url, author_username')
         .eq('id', id)
         .maybeSingle();
 
       if (data) {
-        if (data.title) title = String(data.title).trim();
-        if (data.author_username) author = `@${String(data.author_username).replace(/^@/, '')}`;
-        const body = String(data.summary || data.content || '').replace(/\s+/g, ' ').trim();
-        if (body) description = body.slice(0, 140);
-        if (data.image_url) image = toAbsoluteUrl(String(data.image_url));
+        if (data.title) title = data.title;
+        const rawExcerpt =
+          (typeof data.excerpt === 'string' && data.excerpt.trim()) ||
+          (typeof data.content === 'string'
+            ? data.content.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180)
+            : '');
+        excerpt = rawExcerpt;
+
+        const rawImg = typeof data.image_url === 'string' ? data.image_url.trim() : '';
+        if (rawImg) {
+          imageUrl = rawImg.startsWith('http')
+            ? rawImg
+            : `https://www.ababrowser.com${rawImg.startsWith('/') ? '' : '/'}${rawImg}`;
+        }
       }
+    } catch {
+      // Keep title/query fallback if lookup fails
     }
-  } catch {
-    // Keep fallback metadata so crawlers never see "Create Next App"
   }
 
-  const canonical = `${SITE_URL}/fast-browser/news/${id}`;
-  const displayTitle = author ? `${title} — ${author}` : title;
+  const description =
+    excerpt ||
+    (sp?.by ? `Shared by @${sp.by} on ABA Browser` : title);
+
+  const canonicalUrl = `https://www.ababrowser.com/fast-browser/news/${id}`;
 
   return {
-    title: displayTitle,
+    title,
     description,
-    alternates: { canonical },
     openGraph: {
-      type: 'article',
-      url: canonical,
-      siteName: 'www.ababrowser.com',
       title,
       description,
-      images: [
-        {
-          url: image,
-          width: 1200,
-          height: 630,
-          alt: title,
-        },
-      ],
+      url: canonicalUrl,
+      type: 'article',
+      ...(imageUrl
+        ? { images: [{ url: imageUrl, alt: title }] }
+        : {}),
     },
     twitter: {
-      card: 'summary_large_image',
+      card: imageUrl ? 'summary_large_image' : 'summary',
       title,
       description,
-      images: [image],
+      ...(imageUrl ? { images: [imageUrl] } : {}),
     },
   };
 }
