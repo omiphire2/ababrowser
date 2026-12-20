@@ -31,16 +31,13 @@ export async function generateMetadata({
   await connection();
   const sp = await searchParams;
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
   let title = sp?.t ? decodeURIComponent(sp.t) : 'ABA Browser News';
   let excerpt = '';
   let imageUrl: string | null = null;
 
-  if (supabaseUrl && supabaseKey) {
+  const supabase = getSupabaseServer();
+  if (supabase) {
     try {
-      const supabase = createClient(supabaseUrl, supabaseKey);
       const { data } = await supabase
         .from('news_posts')
         .select('id, title, content, image_url, gallery_urls, author_name, status')
@@ -98,25 +95,22 @@ export async function generateMetadata({
       siteName: 'ABA Browser',
       locale: 'en_US',
       type: 'article',
-      ...(imageUrl
-        ? {
-            images: [
-              {
-                url: imageUrl,
-                type: imageMime,
-                width: 600,
-                height: 600,
-                alt: title,
-              },
-            ],
-          }
-        : {}),
+      images: [
+        {
+          url: imageUrl || FALLBACK_IMAGE,
+          ...(imageUrl && imageMime ? { type: imageMime } : { type: 'image/png' }),
+          width: imageUrl ? 600 : 512,
+          height: imageUrl ? 600 : 512,
+          alt: title,
+        },
+      ],
     },
     twitter: {
-      card: imageUrl ? 'summary_large_image' : 'summary',
+      card: 'summary_large_image',
       title,
       description,
-      ...(imageUrl
+      images: [imageUrl || FALLBACK_IMAGE],
+      ...((false)
         ? {
             images: [
               {
