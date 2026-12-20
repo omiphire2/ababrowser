@@ -4,45 +4,12 @@ import { Suspense, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabaseClient';
-import { supabase } from '@/lib/supabase';
 import { isFieldHidden } from '@/lib/profilePrivacy';
 import ProfilePrivacyEditor from '@/components/ProfilePrivacyEditor';
 import { getCurrentProfile, isProfileComplete } from '@/lib/profile';
 import { ArrowLeft, Bell, BellOff, UserPlus, UserCheck, Copy, Check, Globe } from 'lucide-react';
 
 export default function PublicProfilePage() {
-    const isAcceptedFriend = friendStatus === 'accepted';
-
-  async function handleQuickSend(e: React.FormEvent) {
-    e.preventDefault();
-    setQuickStatus(null);
-    const trimmed = quickMsg.trim();
-    if (!trimmed || !target?.id || !isAcceptedFriend) return;
-    setSendingQuick(true);
-    try {
-      const { data: auth } = await supabase.auth.getUser();
-      const uid = auth?.user?.id;
-      if (!uid) {
-        setQuickStatus('Sign in to send a message.');
-        return;
-      }
-      const { error } = await supabase.from('friend_messages').insert({
-        sender_id: uid,
-        recipient_id: target.id,
-        body: trimmed,
-      });
-      if (error) {
-        setQuickStatus(error.message);
-      } else {
-        setQuickMsg('');
-        setQuickStatus('Sent! Open full chat to view media & reactions.');
-      }
-    } finally {
-      setSendingQuick(false);
-    }
-  }
-
-return (
     <Suspense
       fallback={
         <main className="min-h-screen bg-[#070b14] text-white flex items-center justify-center text-sm text-slate-400">
@@ -213,7 +180,38 @@ function PublicProfileContent() {
   }
 
   if (!target) {
-    return (
+    const isAcceptedFriend = friendStatus === 'accepted';
+  
+    async function handleQuickSend(e: React.FormEvent) {
+      e.preventDefault();
+      setQuickStatus(null);
+      const trimmed = quickMsg.trim();
+      if (!trimmed || !target?.id || !isAcceptedFriend) return;
+      setSendingQuick(true);
+      try {
+        const { data: auth } = await supabase.auth.getUser();
+        const uid = auth?.user?.id;
+        if (!uid) {
+          setQuickStatus('Sign in to send a message.');
+          return;
+        }
+        const { error } = await supabase.from('friend_messages').insert({
+          sender_id: uid,
+          recipient_id: target.id,
+          body: trimmed,
+        });
+        if (error) {
+          setQuickStatus(error.message);
+        } else {
+          setQuickMsg('');
+          setQuickStatus('Sent! Open full chat to view media & reactions.');
+        }
+      } finally {
+        setSendingQuick(false);
+      }
+    }
+
+  return (
       <main className="min-h-screen bg-[#070b14] text-white p-6">
         <div className="max-w-2xl mx-auto space-y-4">
           <Link href="/fast-browser" className="text-blue-400 text-sm inline-flex items-center gap-1.5">
