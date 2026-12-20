@@ -105,23 +105,18 @@ export async function generateMetadata({
         },
       ],
     },
-    twitter: {
-      card: 'summary_large_image',
-      title,
-      description,
-      images: [imageUrl || FALLBACK_IMAGE],
-      ...((false)
-        ? {
-            images: [
-              {
-                url: imageUrl,
-                alt: title,
-              },
-            ],
-          }
-        : {}),
-    },
-  };
+      twitter: {
+        card: 'summary_large_image',
+        title,
+        description,
+        images: [
+          {
+            url: imageUrl || FALLBACK_IMAGE,
+            alt: title,
+          },
+        ],
+      },
+    };
 }
 
 
