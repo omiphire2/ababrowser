@@ -43,21 +43,22 @@ export async function generateMetadata({
       const supabase = createClient(supabaseUrl, supabaseKey);
       const { data } = await supabase
         .from('news_posts')
-        .select('title, summary, excerpt, content, image_url, author_username')
+        .select('id, title, content, image_url, gallery_urls, author_name, status')
         .eq('id', id)
         .maybeSingle();
 
       if (data) {
         if (data.title) title = data.title;
         const rawExcerpt =
-          (typeof data.summary === 'string' && data.summary.trim()) ||
-          (typeof data.excerpt === 'string' && data.excerpt.trim()) ||
-          (typeof data.content === 'string'
+          typeof data.content === 'string'
             ? data.content.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180)
-            : '');
+            : '';
         excerpt = rawExcerpt;
 
-        const rawImg = typeof data.image_url === 'string' ? data.image_url.trim() : '';
+        const galleryFirst = Array.isArray(data.gallery_urls) && data.gallery_urls.length > 0
+          ? String(data.gallery_urls[0] || '').trim()
+          : '';
+        const rawImg = (typeof data.image_url === 'string' && data.image_url.trim()) || galleryFirst;
         if (rawImg) {
           imageUrl = rawImg.startsWith('http')
             ? rawImg
@@ -145,15 +146,19 @@ export default async function NewsArticlePage({
     const { supabase } = await import('@/lib/supabase');
     const { data } = await supabase
       .from('news_posts')
-      .select('title, summary, content, author_username, image_url')
+      .select('id, title, content, image_url, gallery_urls, author_name, status')
       .eq('id', id)
       .maybeSingle();
 
     if (data) {
       if (data.title) title = String(data.title).trim();
-      if (data.author_username) author = `@${String(data.author_username).replace(/^@/, '')}`;
-      summary = String(data.content || data.summary || '').trim();
-      if (data.image_url) imageUrl = toAbsoluteUrl(String(data.image_url));
+      if (data.author_name) author = `@${String(data.author_name).replace(/^@/, '')}`;
+      summary = String(data.content || '').trim();
+      const pageGalleryFirst = Array.isArray(data.gallery_urls) && data.gallery_urls.length > 0
+        ? String(data.gallery_urls[0] || '').trim()
+        : '';
+      const pageImg = (typeof data.image_url === 'string' && data.image_url.trim()) || pageGalleryFirst;
+      if (pageImg) imageUrl = toAbsoluteUrl(pageImg);
     }
   } catch {
     // Fallback render if lookup fails
