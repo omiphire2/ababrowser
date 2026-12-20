@@ -3,6 +3,8 @@ import { connection } from 'next/server';
 import type { Metadata } from 'next';
 import { createClient } from '@supabase/supabase-js';
 
+export const dynamic = 'force-dynamic';
+
 const SITE_URL = 'https://www.ababrowser.com';
 const FALLBACK_IMAGE = `${SITE_URL}/og-default.png`; // replace with a real square image in /public
 
