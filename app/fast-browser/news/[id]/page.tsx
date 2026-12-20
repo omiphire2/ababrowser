@@ -44,6 +44,11 @@ export async function generateMetadata({
         .eq('id', id)
         .maybeSingle();
 
+      if (!data) {
+        const hasSrk = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+        const hasUrl = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL);
+        excerpt = `dbg:srk=${hasSrk ? 1 : 0},url=${hasUrl ? 1 : 0},err=${error?.message || 'null'}`;
+      }
       if (data) {
         if (data.title) title = data.title;
         const rawExcerpt =
