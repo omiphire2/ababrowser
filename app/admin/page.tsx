@@ -43,7 +43,11 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
-      if (!data.user) router.push('/admin/login');
+      const adminEmail = 'honourmoses@gmail.com';
+      if (!data.user || data.user.email?.toLowerCase() !== adminEmail) {
+        router.replace('/admin/login');
+        return;
+      }
       else {
         setUser(data.user);
         loadData();
