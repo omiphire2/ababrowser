@@ -41,13 +41,14 @@ export async function generateMetadata({
       const supabase = createClient(supabaseUrl, supabaseKey);
       const { data } = await supabase
         .from('news_posts')
-        .select('title, excerpt, content, image_url, author_username')
+        .select('title, summary, excerpt, content, image_url, author_username')
         .eq('id', id)
         .maybeSingle();
 
       if (data) {
         if (data.title) title = data.title;
         const rawExcerpt =
+          (typeof data.summary === 'string' && data.summary.trim()) ||
           (typeof data.excerpt === 'string' && data.excerpt.trim()) ||
           (typeof data.content === 'string'
             ? data.content.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180)
