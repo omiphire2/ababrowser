@@ -17,8 +17,6 @@ function toAbsoluteUrl(raw?: string | null): string {
   return `${SITE_URL}${raw.startsWith('/') ? '' : '/'}${raw}`;
 }
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
 
 export async function generateMetadata(
   {
