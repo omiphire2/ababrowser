@@ -86,3 +86,56 @@ export async function generateMetadata(
     },
   };
 }
+
+
+export default async function NewsArticlePage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  let title = 'ABA Browser News';
+  let author = '';
+  let summary = '';
+  let imageUrl = '';
+
+  try {
+    const { supabase } = await import('@/lib/supabase');
+    const { data } = await supabase
+      .from('news_posts')
+      .select('title, summary, content, author_username, image_url')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (data) {
+      if (data.title) title = String(data.title).trim();
+      if (data.author_username) author = `@${String(data.author_username).replace(/^@/, '')}`;
+      summary = String(data.content || data.summary || '').trim();
+      if (data.image_url) imageUrl = toAbsoluteUrl(String(data.image_url));
+    }
+  } catch {
+    // Fallback render if lookup fails
+  }
+
+  return (
+    <main className="min-h-screen bg-[#070b14] text-white p-6">
+      <article className="max-w-2xl mx-auto space-y-4">
+        <a href="/fast-browser" className="text-sm text-[#9cb575] hover:underline">
+          ← Back to Feed
+        </a>
+        <h1 className="text-2xl font-bold leading-snug">{title}</h1>
+        {author && <p className="text-xs text-slate-400">{author}</p>}
+        {imageUrl && (
+          <img
+            src={imageUrl}
+            alt={title}
+            className="w-full rounded-2xl border border-white/10 object-contain max-h-[480px] bg-slate-950"
+          />
+        )}
+        {summary && (
+          <p className="text-sm leading-relaxed text-slate-200 whitespace-pre-line">{summary}</p>
+        )}
+      </article>
+    </main>
+  );
+}

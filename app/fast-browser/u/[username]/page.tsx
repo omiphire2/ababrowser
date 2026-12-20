@@ -27,6 +27,7 @@ function PublicProfileContent() {
   const params = useParams<{ username: string }>();
   const router = useRouter();
   const targetUsername = (params?.username || '').toLowerCase();
+  const usernameParam = targetUsername;
 
   const [target, setTarget] = useState<any>(null);
   const [me, setMe] = useState<any>(null);
@@ -183,34 +184,7 @@ function PublicProfileContent() {
   if (!target) {
     const isAcceptedFriend = friendStatus === 'accepted';
   
-    async function handleQuickSend(e: React.FormEvent) {
-      e.preventDefault();
-      setQuickStatus(null);
-      const trimmed = quickMsg.trim();
-      if (!trimmed || !target?.id) return;
-      setSendingQuick(true);
-      try {
-        const { data: auth } = await supabase.auth.getUser();
-        const uid = auth?.user?.id;
-        if (!uid) {
-          setQuickStatus('Sign in to send a message.');
-          return;
-        }
-        const { error } = await supabase.from('friend_messages').insert({
-          sender_id: uid,
-          recipient_id: target.id,
-          body: trimmed,
-        });
-        if (error) {
-          setQuickStatus(error.message);
-        } else {
-          setQuickMsg('');
-          setQuickStatus('Sent! Open full chat to view media & reactions.');
-        }
-      } finally {
-        setSendingQuick(false);
-      }
-    }
+
 
   return (
       <main className="min-h-screen bg-[#070b14] text-white p-6">
@@ -238,6 +212,35 @@ function PublicProfileContent() {
 
   const isSelf = me && me.id === target.id;
 
+
+  async function handleQuickSend(e: React.FormEvent) {
+    e.preventDefault();
+    setQuickStatus(null);
+    const trimmed = quickMsg.trim();
+    if (!trimmed || !target?.id) return;
+    setSendingQuick(true);
+    try {
+      const { data: auth } = await supabase.auth.getUser();
+      const uid = auth?.user?.id;
+      if (!uid) {
+        setQuickStatus('Sign in to send a message.');
+        return;
+      }
+      const { error } = await supabase.from('friend_messages').insert({
+        sender_id: uid,
+        recipient_id: target.id,
+        body: trimmed,
+      });
+      if (error) {
+        setQuickStatus(error.message);
+      } else {
+        setQuickMsg('');
+        setQuickStatus('Sent! Open full chat to view media & reactions.');
+      }
+    } finally {
+      setSendingQuick(false);
+    }
+  }
   return (
     <main className="min-h-screen bg-[#070b14] text-white pb-16">
       <header className="sticky top-0 z-20 bg-[#070b14]/85 backdrop-blur-xl border-b border-white/10">
