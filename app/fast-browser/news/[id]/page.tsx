@@ -1,12 +1,30 @@
 import type { Metadata } from 'next';
 import { createClient } from '@supabase/supabase-js';
-import NewsDetailClient from './NewsDetailClient'; // or keep your existing client render below
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+const SITE_URL = 'https://www.ababrowser.com';
+const FALLBACK_IMAGE = `${SITE_URL}/icon-512.png`; // replace with a real square image in /public
+
+function getSupabaseServer() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return null;
+  return createClient(url, key, { auth: { persistSession: false } });
+}
+
+function toAbsoluteUrl(raw?: string | null): string {
+  if (!raw) return FALLBACK_IMAGE;
+  if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
+  return `${SITE_URL}${raw.startsWith('/') ? '' : '/'}${raw}`;
+}
+
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export async function generateMetadata(
-  { params, searchParams }: {
+  {
+    params,
+    searchParams,
+  }: {
     params: Promise<{ id: string }>;
     searchParams: Promise<{ by?: string; t?: string }>;
   }
@@ -14,52 +32,59 @@ export async function generateMetadata(
   const { id } = await params;
   const sp = await searchParams;
 
-  let title = sp.t ? decodeURIComponent(sp.t) : 'ABA Browser Post';
-  let author = sp.by ? `@${sp.by}` : 'ABA Browser';
-  let description = `Shared by ${author} on ABA Browser`;
-  let imageUrl: string | undefined;
+  let title = sp.t ? decodeURIComponent(sp.t).trim() : 'ABA Browser Post';
+  let author = sp.by ? `@${sp.by.replace(/^@/, '')}` : '';
+  let description = author ? `Shared by ${author} on ABA Browser` : 'Shared on ABA Browser';
+  let image = FALLBACK_IMAGE;
 
   try {
-    if (supabaseUrl && supabaseAnonKey) {
-      const sb = createClient(supabaseUrl, supabaseAnonKey);
+    const sb = getSupabaseServer();
+    if (sb) {
       const { data } = await sb
-        .from('posts') // adjust table name if your news posts live in another table
+        .from('posts')
         .select('title, summary, content, image_url, author_username')
         .eq('id', id)
         .maybeSingle();
 
       if (data) {
-        title = data.title || title;
-        author = data.author_username ? `@${data.author_username}` : author;
-        const rawDesc = data.summary || data.content || `Shared by ${author}`;
-        description = String(rawDesc).replace(/\s+/g, ' ').slice(0, 160);
-        if (data.image_url) imageUrl = data.image_url;
+        if (data.title) title = String(data.title).trim();
+        if (data.author_username) author = `@${String(data.author_username).replace(/^@/, '')}`;
+        const body = String(data.summary || data.content || '').replace(/\s+/g, ' ').trim();
+        if (body) description = body.slice(0, 140);
+        if (data.image_url) image = toAbsoluteUrl(String(data.image_url));
       }
     }
   } catch {
-    // Fallback to query/default metadata
+    // Keep fallback metadata so crawlers never see "Create Next App"
   }
 
-  const pageTitle = `${title} — ${author}`;
-  const canonicalUrl = `https://www.ababrowser.com/fast-browser/news/${id}`;
+  const canonical = `${SITE_URL}/fast-browser/news/${id}`;
+  const displayTitle = author ? `${title} — ${author}` : title;
 
   return {
-    title: pageTitle,
+    title: displayTitle,
     description,
-    alternates: { canonical: canonicalUrl },
+    alternates: { canonical },
     openGraph: {
       type: 'article',
-      url: canonicalUrl,
-      siteName: 'ABA Browser',
-      title: pageTitle,
+      url: canonical,
+      siteName: 'www.ababrowser.com',
+      title,
       description,
-      images: imageUrl ? [{ url: imageUrl }] : undefined,
+      images: [
+        {
+          url: image,
+          width: 600,
+          height: 600,
+          alt: title,
+        },
+      ],
     },
     twitter: {
-      card: imageUrl ? 'summary_large_image' : 'summary',
-      title: pageTitle,
+      card: 'summary',
+      title,
       description,
-      images: imageUrl ? [imageUrl] : undefined,
+      images: [image],
     },
   };
 }
