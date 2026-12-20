@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { supabase } from '@/lib/supabaseClient';
 import { supabase } from '@/lib/supabase';
 import { isFieldHidden } from '@/lib/profilePrivacy';
 import ProfilePrivacyEditor from '@/components/ProfilePrivacyEditor';
@@ -10,7 +11,38 @@ import { getCurrentProfile, isProfileComplete } from '@/lib/profile';
 import { ArrowLeft, Bell, BellOff, UserPlus, UserCheck, Copy, Check, Globe } from 'lucide-react';
 
 export default function PublicProfilePage() {
-  return (
+    const isAcceptedFriend = friendStatus === 'accepted';
+
+  async function handleQuickSend(e: React.FormEvent) {
+    e.preventDefault();
+    setQuickStatus(null);
+    const trimmed = quickMsg.trim();
+    if (!trimmed || !target?.id || !isAcceptedFriend) return;
+    setSendingQuick(true);
+    try {
+      const { data: auth } = await supabase.auth.getUser();
+      const uid = auth?.user?.id;
+      if (!uid) {
+        setQuickStatus('Sign in to send a message.');
+        return;
+      }
+      const { error } = await supabase.from('friend_messages').insert({
+        sender_id: uid,
+        recipient_id: target.id,
+        body: trimmed,
+      });
+      if (error) {
+        setQuickStatus(error.message);
+      } else {
+        setQuickMsg('');
+        setQuickStatus('Sent! Open full chat to view media & reactions.');
+      }
+    } finally {
+      setSendingQuick(false);
+    }
+  }
+
+return (
     <Suspense
       fallback={
         <main className="min-h-screen bg-[#070b14] text-white flex items-center justify-center text-sm text-slate-400">
@@ -32,6 +64,10 @@ function PublicProfileContent() {
   const [me, setMe] = useState<any>(null);
   const [myProfile, setMyProfile] = useState<any>(null);
   const [friendStatus, setFriendStatus] = useState<'none' | 'pending_sent' | 'pending_received' | 'accepted'>('none');
+  const [showQuickBox, setShowQuickBox] = useState(false);
+  const [quickMsg, setQuickMsg] = useState('');
+  const [quickStatus, setQuickStatus] = useState<string | null>(null);
+  const [sendingQuick, setSendingQuick] = useState(false);
   const [notifEnabled, setNotifEnabled] = useState(false);
   const [copied, setCopied] = useState(false);
   const [msg, setMsg] = useState('');
@@ -272,16 +308,57 @@ function PublicProfileContent() {
                   {notifEnabled ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
                   {notifEnabled ? 'Alerts On' : 'Notify Posts'}
                 </button>
-            <Link
+            {isAcceptedFriend && (
+              <>
+                <Link
               href={`/fast-browser/chat/${encodeURIComponent(target?.username || usernameParam)}`}
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#9cb575]/40 bg-[#9cb575]/15 px-3.5 py-2 text-xs font-semibold text-[#d8ebb8] hover:bg-[#9cb575]/25"
             >
               Message
             </Link>
+                <button
+                  type="button"
+                  onClick={() => setShowQuickBox((v) => !v)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-700"
+                >
+                  {showQuickBox ? 'Close Box' : 'Quick Box'}
+                </button>
+              </>
+            )}
               </div>
             )}
           </div>
 
+            {isAcceptedFriend && showQuickBox && (
+              <form onSubmit={handleQuickSend} className="mt-3 space-y-2 rounded-2xl border border-white/10 bg-slate-950/80 p-3">
+                <div className="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>Quick Message Box (friends only)</span>
+                  <Link
+                    href={`/fast-browser/chat/${encodeURIComponent(target?.username || usernameParam)}`}
+                    className="text-[#9cb575] hover:underline"
+                  >
+                    Open full chat
+                  </Link>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={quickMsg}
+                    onChange={(e) => setQuickMsg(e.target.value)}
+                    placeholder={`Message ${target?.full_name || target?.username || 'friend'}...`}
+                    className="flex-1 rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white focus:border-[#9cb575] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={sendingQuick || !quickMsg.trim()}
+                    className="rounded-xl bg-[#9cb575] px-3.5 py-2 text-xs font-bold text-slate-950 disabled:opacity-50"
+                  >
+                    {sendingQuick ? '...' : 'Send'}
+                  </button>
+                </div>
+                {quickStatus && <p className="text-[11px] text-emerald-300">{quickStatus}</p>}
+              </form>
+            )}
             {target.bio && <p className="text-slate-300 text-sm leading-relaxed">{target.bio}</p>}
 
             {links.length > 0 && (
