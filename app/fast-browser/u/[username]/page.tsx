@@ -4,6 +4,8 @@ import { Suspense, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { isFieldHidden } from '@/lib/profilePrivacy';
+import ProfilePrivacyEditor from '@/components/ProfilePrivacyEditor';
 import { getCurrentProfile, isProfileComplete } from '@/lib/profile';
 import { ArrowLeft, Bell, BellOff, UserPlus, UserCheck, Copy, Check, Globe } from 'lucide-react';
 
@@ -34,13 +36,30 @@ function PublicProfileContent() {
   const [copied, setCopied] = useState(false);
   const [msg, setMsg] = useState('');
   const [loading, setLoading] = useState(true);
+  const isOwner = Boolean(me?.id && target?.id && me.id === target.id);
 
   useEffect(() => {
     async function load() {
-      const [{ data: prof }, { user, profile }] = await Promise.all([
-        supabase.from('profiles').select('*').eq('username', targetUsername).maybeSingle(),
+      const [{ data: baseProf }, { user, profile }] = await Promise.all([
+        supabase.from('profiles').select('id,username').eq('username', targetUsername).maybeSingle(),
         getCurrentProfile(),
       ]);
+      let prof: any = null;
+      if (baseProf?.id) {
+        const { data: rpcProf, error: rpcErr } = await supabase.rpc('get_public_profile', {
+          target_user_id: baseProf.id,
+        });
+        if (!rpcErr && rpcProf) {
+          prof = rpcProf;
+        } else {
+          const { data: fullProf } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', baseProf.id)
+            .maybeSingle();
+          prof = fullProf;
+        }
+      }
       setTarget(prof);
       setMe(user);
       setMyProfile(profile);
@@ -148,11 +167,11 @@ function PublicProfileContent() {
   }
 
   const links = [
-    ['X', target.x_url],
-    ['Instagram', target.instagram_url],
-    ['TikTok', target.tiktok_url],
-    ['YouTube', target.youtube_url],
-    ['Website', target.website_url],
+    ['X', isFieldHidden(target, 'website', Boolean(me?.id && target?.id && me.id === target.id)) ? null : target?.x_url],
+    ['Instagram', isFieldHidden(target, 'website', Boolean(me?.id && target?.id && me.id === target.id)) ? null : target?.instagram_url],
+    ['TikTok', isFieldHidden(target, 'website', Boolean(me?.id && target?.id && me.id === target.id)) ? null : target?.tiktok_url],
+    ['YouTube', isFieldHidden(target, 'website', Boolean(me?.id && target?.id && me.id === target.id)) ? null : target?.youtube_url],
+    ['Website', isFieldHidden(target, 'website', Boolean(me?.id && target?.id && me.id === target.id)) ? null : target?.website_url],
   ].filter(([, url]) => Boolean(url));
 
   const isSelf = me && me.id === target.id;
@@ -250,6 +269,15 @@ function PublicProfileContent() {
           </div>
         </div>
       </div>
+          {isOwner && target?.id && (
+        <ProfilePrivacyEditor
+          userId={target.id}
+          initialHidden={target.hidden_profile_fields || []}
+          onSaved={(nextHidden) =>
+            setTarget((prev: any) => ({ ...(prev || {}), hidden_profile_fields: nextHidden }))
+          }
+        />
+      )}
     </main>
   );
 }
