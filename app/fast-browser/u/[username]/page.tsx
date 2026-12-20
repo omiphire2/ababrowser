@@ -36,6 +36,7 @@ function PublicProfileContent() {
   const [copied, setCopied] = useState(false);
   const [msg, setMsg] = useState('');
   const [loading, setLoading] = useState(true);
+  const [userPosts, setUserPosts] = useState<any[]>([]);
   const isOwner = Boolean(me?.id && target?.id && me.id === target.id);
 
   useEffect(() => {
@@ -61,6 +62,32 @@ function PublicProfileContent() {
         }
       }
       setTarget(prof);
+      if (prof?.id) {
+        const isSelfView = Boolean(user?.id && user.id === prof.id);
+        let q = supabase
+          .from('news_posts')
+          .select('*')
+          .eq('author_id', prof.id)
+          .order('created_at', { ascending: false })
+          .limit(30);
+        if (!isSelfView) {
+          q = q.neq('visibility', 'spotlight_only');
+        }
+        const { data: postsData, error: postsErr } = await q;
+        if (!postsErr && Array.isArray(postsData)) {
+          setUserPosts(postsData);
+        } else {
+          // Fallback if schema uses user_id instead of author_id
+          const { data: altPosts } = await supabase
+            .from('news_posts')
+            .select('*')
+            .eq('user_id', prof.id)
+            .order('created_at', { ascending: false })
+            .limit(30);
+          setUserPosts(Array.isArray(altPosts) ? altPosts : []);
+        }
+      }
+
       setMe(user);
       setMyProfile(profile);
 
@@ -328,14 +355,53 @@ function PublicProfileContent() {
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">Posts</h3>
             {isFieldHidden(target, 'posts', isOwner) ? (
               <p className="text-xs italic text-slate-500">Posts hidden by owner.</p>
-            ) : (
+            ) : userPosts.length === 0 ? (
               <p className="text-xs text-slate-400">
-                See @{target?.username}&apos;s latest posts in{' '}
+                No posts yet.{' '}
                 <Link href="/fast-browser" className="text-[#9cb575] underline">
-                  News Feed
+                  Back to News Feed
                 </Link>
-                .
               </p>
+            ) : (
+              <div className="space-y-2.5">
+                {userPosts.map((post: any) => (
+                  <article
+                    key={post.id}
+                    className="rounded-xl border border-white/10 bg-black/30 p-3 space-y-1.5"
+                  >
+                    {post.title && (
+                      <h4 className="text-xs font-bold text-white">{post.title}</h4>
+                    )}
+                    {(post.body || post.content || post.summary) && (
+                      <p className="text-xs text-slate-300 whitespace-pre-line leading-relaxed">
+                        {post.body || post.content || post.summary}
+                      </p>
+                    )}
+                    {post.image_url && (
+                      <img
+                        src={post.image_url}
+                        alt={post.title || 'Post attachment'}
+                        className="w-full max-h-60 object-cover rounded-lg border border-white/10"
+                      />
+                    )}
+                    <div className="flex items-center justify-between text-[11px] text-slate-400 pt-0.5">
+                      <span>
+                        {post.created_at ? new Date(post.created_at).toLocaleDateString() : ''}
+                      </span>
+                      {post.source_url && (
+                        <a
+                          href={post.source_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[#9cb575] underline"
+                        >
+                          Source
+                        </a>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
             )}
           </div>
 
