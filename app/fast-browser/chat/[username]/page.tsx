@@ -1,5 +1,5 @@
-import { Suspense } from 'react';
 'use client';
+import { Suspense } from 'react';
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
