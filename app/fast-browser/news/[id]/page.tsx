@@ -543,8 +543,12 @@ function NewsDetailContent() {
 
         {allImages.length > 0 && (
           <div className="space-y-3">
-            <div className="relative aspect-[16/10] w-full rounded-3xl overflow-hidden bg-slate-950 border border-white/10">
-              <img src={activeImg || allImages[0]} alt={post.title} className="w-full h-full object-cover" />
+            <div className="w-full rounded-3xl overflow-hidden bg-slate-950 border border-white/10 flex items-center justify-center">
+              <img
+                src={activeImg || allImages[0]}
+                alt={post.title}
+                className="w-auto max-w-full max-h-[70vh] object-contain"
+              />
             </div>
 
             {allImages.length > 1 && (
