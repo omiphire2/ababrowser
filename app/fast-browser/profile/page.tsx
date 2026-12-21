@@ -341,12 +341,26 @@ export default function ProfilePage() {
             <ArrowLeft className="w-4 h-4" /> Back to Feed
           </Link>
           {user && (
+            <div className="flex items-center gap-2">
+              <Link
+                href="/fast-browser/chat"
+                className="text-xs font-semibold text-[#dce8cb] bg-[#2f3e22] border border-[#7d9956] hover:bg-[#3f532d] px-3 py-1.5 rounded-xl transition"
+              >
+                Chat
+              </Link>
+              <Link
+                href="/fast-browser/messages"
+                className="text-xs font-semibold text-[#c8e09e] bg-[#0e170b] border border-[#2b3b24] hover:border-[#7d9956] px-3 py-1.5 rounded-xl transition"
+              >
+                Admin
+              </Link>
             <button
               onClick={() => supabase.auth.signOut().then(() => setUser(null))}
               className="text-xs text-red-400 hover:text-red-300 inline-flex items-center gap-1"
             >
               <LogOut className="w-3.5 h-3.5" /> Sign out
             </button>
+            </div>
           )}
         </div>
       </header>
@@ -648,15 +662,31 @@ export default function ProfilePage() {
                   <UserCheck className="w-4 h-4 text-emerald-400" /> Friends ({friends.length})
                 </h2>
                 {!friends.length && <p className="text-xs text-slate-500">No friends yet.</p>}
-                {friends.map((f) => (
-                  <Link
-                    key={f.id}
-                    href={`/fast-browser/u/${f.other?.username || ''}`}
-                    className="block bg-slate-950/70 border border-white/10 rounded-2xl p-3 text-sm hover:border-blue-500/40"
-                  >
-                    {f.other?.full_name || f.other?.username || 'User'}
-                  </Link>
-                ))}
+                {friends.map((f) => {
+                  const friendName = f.other?.full_name || f.other?.username || 'User';
+                  const friendId = f.other?.id || '';
+                  return (
+                    <div
+                      key={f.id}
+                      className="flex items-center justify-between gap-2 bg-slate-950/70 border border-white/10 rounded-2xl p-3"
+                    >
+                      <Link
+                        href={`/fast-browser/u/${f.other?.username || ''}`}
+                        className="min-w-0 flex-1 truncate text-sm hover:text-blue-400"
+                      >
+                        {friendName}
+                      </Link>
+                      {friendId && (
+                        <Link
+                          href={`/fast-browser/chat?peerId=${encodeURIComponent(friendId)}&name=${encodeURIComponent(friendName)}`}
+                          className="shrink-0 rounded-xl border border-[#7d9956] bg-[#2f3e22] px-3 py-1.5 text-xs font-semibold text-[#dce8cb] hover:bg-[#3f532d] transition"
+                        >
+                          Chat
+                        </Link>
+                      )}
+                    </div>
+                  );
+                })}
               </section>
 
               <section className="bg-slate-900/80 border border-white/10 rounded-3xl p-5 space-y-3">
