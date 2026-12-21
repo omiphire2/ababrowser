@@ -1,6 +1,7 @@
+'use client';
+
 import SiteFooter from '@/components/SiteFooter';
 import BrandLogo from '@/components/BrandLogo';
-'use client';
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';

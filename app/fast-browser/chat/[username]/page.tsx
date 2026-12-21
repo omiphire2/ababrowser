@@ -1,6 +1,7 @@
+'use client';
+
 import SiteFooter from '@/components/SiteFooter';
 import BrandLogo from '@/components/BrandLogo';
-'use client';
 import { Suspense } from 'react';
 
 import { useEffect, useRef, useState } from 'react';

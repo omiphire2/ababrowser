@@ -1,5 +1,6 @@
-import SiteFooter from '@/components/SiteFooter';
 'use client';
+
+import SiteFooter from '@/components/SiteFooter';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';

@@ -1,6 +1,7 @@
+'use client';
+
 import SiteFooter from '@/components/SiteFooter';
 import BrandLogo from '@/components/BrandLogo';
-'use client';
 import { Suspense, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';

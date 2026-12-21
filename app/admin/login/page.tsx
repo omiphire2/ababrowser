@@ -1,5 +1,6 @@
-import SiteFooter from '@/components/SiteFooter';
 'use client';
+
+import SiteFooter from '@/components/SiteFooter';
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
