@@ -99,7 +99,13 @@ export async function POST(req: Request) {
         .select('views_count')
         .eq('id', id)
         .maybeSingle();
-      viewsCount = Number(current?.views_count ?? 0);
+      const nextViews = Number(current?.views_count ?? 0) + 1;
+      const { error: updErr } = await supabase
+        .from('news_posts')
+        .update({ views_count: nextViews })
+        .eq('id', id);
+      viewsCount = updErr ? Number(current?.views_count ?? 0) : nextViews;
+      counted = !updErr;
     }
 
     const res = NextResponse.json({ ok: true, id, counted, viewsCount });

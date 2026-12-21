@@ -38,16 +38,28 @@ export default function PostViewCounter({
   trackOnVisible = false,
   className = '',
 }: PostViewCounterProps) {
-  const [views, setViews] = useState<number>(Number(initialViews ?? 0));
+  const initialNum = Math.max(0, Number(initialViews ?? 0));
+  const [views, setViews] = useState<number>(initialNum);
   const rootRef = useRef<HTMLSpanElement | null>(null);
   const sentRef = useRef(false);
+  const viewsRef = useRef(initialNum);
+
+  const applyViews = (next: number) => {
+    const safe = Math.max(0, Number(next) || 0);
+    viewsRef.current = safe;
+    setViews(safe);
+  };
 
   useEffect(() => {
-    setViews(Number(initialViews ?? 0));
     sentRef.current = false;
+    const nextInit = Math.max(0, Number(initialViews ?? 0));
+    // Never let a stale parent 0 wipe out a view we already counted in this session
+    if (nextInit > viewsRef.current || viewsRef.current === 0) {
+      applyViews(nextInit);
+    }
   }, [initialViews, postId]);
 
-  const sendView = (signal?: AbortSignal, onDone?: (d: any) => void) => {
+  const sendView = (signal?: AbortSignal) => {
     if (!postId || sentRef.current) return;
     sentRef.current = true;
 
@@ -55,13 +67,17 @@ export default function PostViewCounter({
     if (alreadySeen) {
       fetch(`/api/views?id=${encodeURIComponent(postId)}`, { cache: 'no-store', signal })
         .then((r) => (r.ok ? r.json() : null))
-        .then((d) => onDone?.(d))
+        .then((d) => {
+          if (typeof d?.viewsCount === 'number' && d.viewsCount >= viewsRef.current) {
+            applyViews(d.viewsCount);
+          }
+        })
         .catch(() => {});
       return;
     }
 
-    markDeviceSeen(postId);
-    setViews((v) => v + 1);
+    const optimistic = viewsRef.current + 1;
+    applyViews(optimistic);
 
     fetch('/api/views', {
       method: 'POST',
@@ -70,23 +86,24 @@ export default function PostViewCounter({
       signal,
     })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => onDone?.(d))
+      .then((d) => {
+        if (typeof d?.viewsCount !== 'number') return;
+        if (d.counted === true) {
+          markDeviceSeen(postId);
+          applyViews(Math.max(d.viewsCount, optimistic));
+        } else if (d.viewsCount > 0 || viewsRef.current <= 1) {
+          // If RPC isn't deployed yet and returned 0, keep optimistic 1 instead of snapping to 0
+          applyViews(d.viewsCount === 0 && optimistic === 1 ? 1 : d.viewsCount);
+        }
+      })
       .catch(() => {});
   };
 
   useEffect(() => {
     if (!postId || !incrementOnMount) return;
     const controller = new AbortController();
-    let active = true;
-
-    sendView(controller.signal, (d) => {
-      if (active && typeof d?.viewsCount === 'number') setViews(d.viewsCount);
-    });
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
+    sendView(controller.signal);
+    return () => controller.abort();
   }, [postId, incrementOnMount]);
 
   useEffect(() => {
@@ -96,16 +113,14 @@ export default function PostViewCounter({
 
     let timer: ReturnType<typeof setTimeout> | null = null;
     const controller = new AbortController();
-    let active = true;
 
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        if (entry?.isIntersecting) {
+        if (entry?.isIntersecting && !sentRef.current) {
           timer = setTimeout(() => {
-            sendView(controller.signal, (d) => {
-              if (active && typeof d?.viewsCount === 'number') setViews(d.viewsCount);
-            });
+            observer.disconnect();
+            sendView(controller.signal);
           }, 800);
         } else if (timer) {
           clearTimeout(timer);
@@ -117,7 +132,6 @@ export default function PostViewCounter({
 
     observer.observe(el);
     return () => {
-      active = false;
       if (timer) clearTimeout(timer);
       observer.disconnect();
       controller.abort();
