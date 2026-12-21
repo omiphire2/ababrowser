@@ -1,4 +1,5 @@
 'use client';
+import LatestPostFollowButton from '@/components/LatestPostFollowButton';
 
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -364,6 +365,7 @@ export default function SocialHub() {
               <div className="flex items-center justify-between text-xs text-slate-400">
                 <div>
                   <span className="font-semibold text-slate-100">{post.author_email || post.author_id}</span>
+                  <LatestPostFollowButton creatorId={post.author_id} creatorName={post.author_email || 'this creator'} />
                   {post.repost_of_id && (
                     <span className="ml-2 text-emerald-400">{post.quote_content ? 'Quoted' : 'Reposted'}</span>
                   )}

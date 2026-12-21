@@ -1,4 +1,5 @@
 'use client';
+import LatestPostFollowButton from '@/components/LatestPostFollowButton';
 
 import SiteFooter from '@/components/SiteFooter';
 import BrandLogo from '@/components/BrandLogo';
@@ -399,6 +400,12 @@ function PublicProfileContent() {
                   {notifEnabled ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
                   {notifEnabled ? 'Alerts On' : 'Notify Posts'}
                 </button>
+            {target?.id && (
+              <LatestPostFollowButton
+                creatorId={target.id}
+                creatorName={target?.full_name || target?.username || 'this creator'}
+              />
+            )}
             {(target?.id || usernameParam) && (
               <>
                 <Link
