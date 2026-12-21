@@ -1,3 +1,4 @@
+import NewsArticleActions from '@/components/NewsArticleActions';
 import NewsMediaGallery from '@/components/NewsMediaGallery';
 import NewsComments from '@/components/NewsComments';
 export const instant = false;
@@ -185,6 +186,7 @@ export default async function NewsArticlePage({
         {summary && (
           <p className="text-sm leading-relaxed text-slate-200 whitespace-pre-line">{summary}</p>
         )}
+        <NewsArticleActions postId={String(id)} title={title} />
         <NewsComments postId={String(id)} />
       </article>
     </main>
