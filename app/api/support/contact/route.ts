@@ -16,14 +16,26 @@ export async function POST(req: Request) {
     }
 
     const supabase = createClient(url, key);
-    const { error } = await supabase.from('support_messages').insert({
+    const basePayload = {
       user_id: userId || null,
       sender_name: String(senderName || '').trim() || null,
       sender_email: String(senderEmail || '').trim() || null,
       subject: String(subject || 'Admin Inquiry').trim() || 'Admin Inquiry',
-      message: cleanMsg,
       page_url: String(pageUrl || '').trim() || null,
+    };
+
+    let { error } = await supabase.from('support_messages').insert({
+      ...basePayload,
+      message: cleanMsg,
     });
+
+    if (error && /message/i.test(error.message)) {
+      const fallback = await supabase.from('support_messages').insert({
+        ...basePayload,
+        body: cleanMsg,
+      });
+      error = fallback.error;
+    }
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
