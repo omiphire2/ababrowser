@@ -1,0 +1,21 @@
+{
+  "name": "ABA Browser News",
+  "short_name": "ABA News",
+  "start_url": "/fast-browser",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#070c06",
+  "theme_color": "#2f3e22",
+  "icons": [
+    {
+      "src": "/aba-logo.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/aba-logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
