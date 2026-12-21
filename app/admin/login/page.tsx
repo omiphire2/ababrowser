@@ -1,3 +1,4 @@
+import SiteFooter from '@/components/SiteFooter';
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -129,6 +130,7 @@ export default function AdminLoginPage() {
           </Link>
         </div>
       </div>
-    </main>
+          <SiteFooter />
+      </main>
   );
 }

@@ -1,3 +1,5 @@
+import SiteFooter from '@/components/SiteFooter';
+import BrandLogo from '@/components/BrandLogo';
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
@@ -676,6 +678,7 @@ export default function ProfilePage() {
           </>
         )}
       </div>
-    </main>
+          <SiteFooter />
+      </main>
   );
 }

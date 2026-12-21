@@ -1,3 +1,4 @@
+import SiteFooter from '@/components/SiteFooter';
 'use client';
 import { Suspense, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -76,6 +77,7 @@ export default function UserByIdPage() {
       }
     >
       <UserByIdInner />
-    </Suspense>
+          <SiteFooter />
+      </Suspense>
   );
 }

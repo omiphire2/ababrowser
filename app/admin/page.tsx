@@ -1,3 +1,4 @@
+import SiteFooter from '@/components/SiteFooter';
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -173,7 +174,7 @@ export default function AdminDashboard() {
             {news.map((n) => (
               <div key={n.id} className="bg-slate-900/80 border border-white/10 rounded-2xl p-4 flex flex-col sm:flex-row justify-between gap-4">
                 <div className="flex gap-3">
-                  {n.image_url && <img src={n.image_url} alt="" className="w-20 h-20 rounded-xl object-cover shrink-0" />}
+                  {n.image_url && <BrandLogo src={n.image_url} alt="ABA Browser" />}
                   <div>
                     <h3 className="font-semibold">{n.title}</h3>
                     <p className="text-slate-400 text-sm mt-1">{n.content}</p>
@@ -190,7 +191,7 @@ export default function AdminDashboard() {
             {events.map((ev) => (
               <div key={ev.id} className="bg-slate-900/80 border border-white/10 rounded-2xl p-4 flex flex-col sm:flex-row justify-between gap-4">
                 <div className="flex gap-3">
-                  {ev.image_url && <img src={ev.image_url} alt="" className="w-20 h-20 rounded-xl object-cover shrink-0" />}
+                  {ev.image_url && <BrandLogo src={ev.image_url} alt="ABA Browser" />}
                   <div>
                     <h3 className="font-semibold">{ev.title}</h3>
                     <p className="text-slate-400 text-sm mt-1">{ev.description} — {ev.location}</p>
@@ -279,6 +280,7 @@ export default function AdminDashboard() {
           </form>
         )}
       </div>
-    </main>
+          <SiteFooter />
+      </main>
   );
 }

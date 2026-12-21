@@ -1,3 +1,5 @@
+import SiteFooter from '@/components/SiteFooter';
+import BrandLogo from '@/components/BrandLogo';
 'use client';
 import { Suspense } from 'react';
 
@@ -412,6 +414,7 @@ export default function ChatPage() {
       }
     >
       <ChatPageInner />
-    </Suspense>
+          <SiteFooter />
+      </Suspense>
   );
 }

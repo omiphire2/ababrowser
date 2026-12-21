@@ -1,3 +1,4 @@
+import SiteFooter from '@/components/SiteFooter';
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -183,12 +184,7 @@ function FeaturedNewsSlider({
                   </>
                 ) : slide.image_url ? (
                   <>
-                    <img
-                      src={slide.image_url}
-                      alt=""
-                      aria-hidden="true"
-                      className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-45 pointer-events-none"
-                    />
+                    <BrandLogo src={slide.image_url} alt="ABA Browser" />
                     <img
                       src={slide.image_url}
                       alt={slide.title}
@@ -740,7 +736,7 @@ export default function FastBrowserPage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2.5 min-w-0">
             {settings?.logo_url ? (
-              <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-[#9ec26b] bg-[#162112] shadow-[0_0_18px_rgba(158,194,107,0.32)] ring-1 ring-[#c8e09e]/40"><img src={settings.logo_url} alt="Logo" className="h-full w-full object-cover scale-105 contrast-125 brightness-110" /></div>
+              <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-[#9ec26b] bg-[#162112] shadow-[0_0_18px_rgba(158,194,107,0.32)] ring-1 ring-[#c8e09e]/40"><BrandLogo src={settings.logo_url} alt="Logo" /></div>
             ) : (
               <div className="h-9 w-9 rounded-xl bg-[#27361f] border border-[#6e854e]/60 flex items-center justify-center text-xs font-extrabold text-white">
                 AB
@@ -986,6 +982,7 @@ export default function FastBrowserPage() {
           <PlusCircle className="w-5 h-5" /> Post News or Event
         </Link>
       </div>
-    </main>
+          <SiteFooter />
+      </main>
   );
 }

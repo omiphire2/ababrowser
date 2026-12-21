@@ -1,3 +1,4 @@
+import SiteFooter from '@/components/SiteFooter';
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -123,11 +124,7 @@ export default function HomePage() {
       <header className="max-w-6xl w-full mx-auto px-6 py-5 flex items-center justify-between border-b border-slate-800">
         <div className="flex items-center gap-3">
           {settings?.logo_url ? (
-            <img
-              src={settings.logo_url}
-              alt="ABA Browser Logo"
-              className="h-10 w-10 rounded-lg object-contain"
-            />
+            <BrandLogo src={settings.logo_url} alt="ABA Browser Logo" />
           ) : (
             <div className="h-10 w-10 rounded-lg bg-blue-600 flex items-center justify-center font-bold">
               AB
@@ -191,6 +188,7 @@ export default function HomePage() {
           ))}
         </div>
       </section>
-    </main>
+          <SiteFooter />
+      </main>
   );
 }

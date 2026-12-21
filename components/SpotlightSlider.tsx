@@ -1,3 +1,4 @@
+import BrandLogo from '@/components/BrandLogo';
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';

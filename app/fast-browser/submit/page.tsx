@@ -1,3 +1,5 @@
+import SiteFooter from '@/components/SiteFooter';
+import BrandLogo from '@/components/BrandLogo';
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -355,6 +357,7 @@ export default function SubmitPage() {
           )}
         </div>
       </div>
-    </main>
+          <SiteFooter />
+      </main>
   );
 }

@@ -1,3 +1,4 @@
+import SiteFooter from '@/components/SiteFooter';
 import NewsArticleActions from '@/components/NewsArticleActions';
 import NewsMediaGallery from '@/components/NewsMediaGallery';
 import NewsComments from '@/components/NewsComments';
@@ -189,6 +190,7 @@ export default async function NewsArticlePage({
         <NewsArticleActions postId={String(id)} title={title} />
         <NewsComments postId={String(id)} />
       </article>
-    </main>
+          <SiteFooter />
+      </main>
   );
 }

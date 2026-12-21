@@ -1,3 +1,5 @@
+import SiteFooter from '@/components/SiteFooter';
+import BrandLogo from '@/components/BrandLogo';
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -171,6 +173,7 @@ export default function EventsPage() {
           </div>
         </section>
       </div>
-    </main>
+          <SiteFooter />
+      </main>
   );
 }

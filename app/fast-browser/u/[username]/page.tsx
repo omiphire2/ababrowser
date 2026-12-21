@@ -1,3 +1,5 @@
+import SiteFooter from '@/components/SiteFooter';
+import BrandLogo from '@/components/BrandLogo';
 'use client';
 import { Suspense, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -589,6 +591,7 @@ export default function UserByUsernamePage() {
       }
     >
       <UserByUsernameInner />
-    </Suspense>
+          <SiteFooter />
+      </Suspense>
   );
 }
