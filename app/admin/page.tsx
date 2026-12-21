@@ -169,6 +169,12 @@ export default function AdminDashboard() {
               {label}
             </button>
           ))}
+          <Link
+            href="/admin/support"
+            className="px-4 py-2 rounded-xl text-sm font-semibold border border-[#7d9956] bg-[#2f3e22] text-[#dce8cb] hover:bg-[#3f532d] transition"
+          >
+            Support Messages
+          </Link>
         </div>
 
         {tab === 'queue' && (
