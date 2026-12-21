@@ -1,5 +1,5 @@
-import { notifyUserEvent } from '@/lib/notify';
 'use client';
+import { notifyUserEvent } from '@/lib/notify';
 
 import { useEffect, useState } from 'react';
 import { BellRing, Check, Plus } from 'lucide-react';

@@ -1,5 +1,5 @@
-import { notifyUserEvent } from '@/lib/notify';
 'use client';
+import { notifyUserEvent } from '@/lib/notify';
 import LatestPostFollowButton from '@/components/LatestPostFollowButton';
 
 import SiteFooter from '@/components/SiteFooter';
