@@ -10,9 +10,18 @@ function getAdminSupabase() {
 
 function isAuthorizedAdmin(req: Request): boolean {
   const expected = process.env.ADMIN_SUPPORT_KEY || process.env.ADMIN_DASHBOARD_KEY;
-  if (!expected) return true; // Set ADMIN_SUPPORT_KEY in Vercel env to lock down /api/support/thread?admin=1
+  if (!expected) return true;
   const provided = req.headers.get('x-admin-key') || '';
   return provided === expected;
+}
+
+async function getSignedInUser(req: Request, supabase: ReturnType<typeof getAdminSupabase>) {
+  const authHeader = req.headers.get('authorization') || '';
+  const token = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
+  if (!token || !supabase) return null;
+  const { data, error } = await supabase.auth.getUser(token);
+  if (error || !data?.user) return null;
+  return data.user;
 }
 
 export async function GET(req: Request) {
@@ -23,8 +32,8 @@ export async function GET(req: Request) {
     }
 
     const { searchParams } = new URL(req.url);
-    const threadKey = (searchParams.get('threadKey') || '').trim();
     const inbox = searchParams.get('inbox') === '1';
+    const threadKeyParam = (searchParams.get('threadKey') || '').trim();
 
     if (inbox) {
       if (!isAuthorizedAdmin(req)) {
@@ -47,7 +56,7 @@ export async function GET(req: Request) {
           map.set(key, {
             thread_key: key,
             user_id: row.user_id ?? null,
-            sender_name: row.sender_name || 'Visitor',
+            sender_name: row.sender_name || 'User',
             sender_email: row.sender_email || '',
             subject: row.subject || 'Admin Inquiry',
             last_message: row.message ?? row.body ?? '',
@@ -66,22 +75,33 @@ export async function GET(req: Request) {
       return NextResponse.json({ threads: Array.from(map.values()) });
     }
 
-    if (!threadKey) {
+    const isAdmin = isAuthorizedAdmin(req) && Boolean(req.headers.get('x-admin-key'));
+    let targetKey = threadKeyParam;
+
+    if (!isAdmin) {
+      const user = await getSignedInUser(req, supabase);
+      if (!user) {
+        return NextResponse.json({ error: 'Please sign in to view your messages.' }, { status: 401 });
+      }
+      targetKey = `user:${user.id}`;
+    }
+
+    if (!targetKey) {
       return NextResponse.json({ error: 'threadKey is required' }, { status: 400 });
     }
 
     const { data, error } = await supabase
       .from('support_messages')
       .select('*')
-      .eq('thread_key', threadKey)
+      .eq('thread_key', targetKey)
       .order('created_at', { ascending: true })
       .limit(200);
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-    return NextResponse.json({ messages: data || [] });
+    return NextResponse.json({ messages: data || [], threadKey: targetKey });
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || 'Failed to load thread.' }, { status: 500 });
+    return NextResponse.json({ error: e?.message || 'Failed to load messages.' }, { status: 500 });
   }
 }
 
@@ -94,25 +114,46 @@ export async function POST(req: Request) {
 
     const body = await req.json();
     const cleanMsg = String(body?.message || '').trim();
-    const threadKey = String(body?.threadKey || '').trim();
     const isAdminReply = body?.role === 'admin';
 
-    if (!cleanMsg || !threadKey) {
-      return NextResponse.json({ error: 'threadKey and message are required.' }, { status: 400 });
+    if (!cleanMsg) {
+      return NextResponse.json({ error: 'Message is required.' }, { status: 400 });
     }
 
-    if (isAdminReply && !isAuthorizedAdmin(req)) {
-      return NextResponse.json({ error: 'Unauthorized admin reply.' }, { status: 401 });
+    let threadKey = String(body?.threadKey || '').trim();
+    let userId: string | null = null;
+    let senderName = 'User';
+    let senderEmail: string | null = null;
+
+    if (isAdminReply) {
+      if (!isAuthorizedAdmin(req)) {
+        return NextResponse.json({ error: 'Unauthorized admin reply.' }, { status: 401 });
+      }
+      if (!threadKey) {
+        return NextResponse.json({ error: 'threadKey is required.' }, { status: 400 });
+      }
+      senderName = 'Admin';
+    } else {
+      const user = await getSignedInUser(req, supabase);
+      if (!user) {
+        return NextResponse.json({ error: 'Please sign in before contacting admin.' }, { status: 401 });
+      }
+      userId = user.id;
+      threadKey = `user:${user.id}`;
+      senderName =
+        String(body?.senderName || '').trim() ||
+        (user.user_metadata?.full_name as string) ||
+        user.email ||
+        'User';
+      senderEmail = user.email || null;
     }
 
     const payload: Record<string, any> = {
       thread_key: threadKey,
-      user_id: body?.userId || null,
-      sender_name: isAdminReply
-        ? 'Admin'
-        : String(body?.senderName || '').trim() || 'Visitor',
-      sender_email: isAdminReply ? null : String(body?.senderEmail || '').trim() || null,
-      sender_role: isAdminReply ? 'admin' : body?.userId ? 'user' : 'guest',
+      user_id: userId,
+      sender_name: senderName,
+      sender_email: senderEmail,
+      sender_role: isAdminReply ? 'admin' : 'user',
       subject: String(body?.subject || 'Admin Inquiry').trim() || 'Admin Inquiry',
       page_url: String(body?.pageUrl || '').trim() || null,
       chat_type: 'admin_support',

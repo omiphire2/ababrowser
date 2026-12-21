@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { MessageSquarePlus, RefreshCw, Send, X } from 'lucide-react';
+import Link from 'next/link';
+import { LogIn, MessageSquarePlus, RefreshCw, Send, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
 interface ChatMsg {
   id: string;
-  thread_key?: string;
   sender_name?: string | null;
   sender_role?: string | null;
   message?: string | null;
@@ -14,15 +14,10 @@ interface ChatMsg {
   created_at: string;
 }
 
-const STORAGE_KEY = 'aba_support_thread_key';
-
 export default function FloatingContactAdmin() {
   const [open, setOpen] = useState(false);
-  const [threadKey, setThreadKey] = useState('');
-  const [userId, setUserId] = useState<string | null>(null);
-  const [senderName, setSenderName] = useState('');
-  const [senderEmail, setSenderEmail] = useState('');
-  const [subject, setSubject] = useState('Admin Inquiry');
+  const [token, setToken] = useState<string | null>(null);
+  const [user, setUser] = useState<any>(null);
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -31,43 +26,27 @@ export default function FloatingContactAdmin() {
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    let saved = '';
-    try {
-      saved = localStorage.getItem(STORAGE_KEY) || '';
-    } catch {}
+    supabase.auth.getSession().then(({ data }) => {
+      setToken(data?.session?.access_token ?? null);
+      setUser(data?.session?.user ?? null);
+    });
 
-    supabase.auth
-      .getUser()
-      .then(({ data }) => {
-        const u = data?.user;
-        if (u) {
-          setUserId(u.id);
-          setSenderEmail((prev) => prev || u.email || '');
-          setSenderName((prev) => prev || (u.user_metadata?.full_name as string) || '');
-          const key = `user:${u.id}`;
-          setThreadKey(key);
-          try {
-            localStorage.setItem(STORAGE_KEY, key);
-          } catch {}
-        } else {
-          const key = saved || `guest:${crypto.randomUUID()}`;
-          setThreadKey(key);
-          try {
-            localStorage.setItem(STORAGE_KEY, key);
-          } catch {}
-        }
-      })
-      .catch(() => {
-        const key = saved || `guest:${crypto.randomUUID()}`;
-        setThreadKey(key);
-      });
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
+      setToken(session?.access_token ?? null);
+      setUser(session?.user ?? null);
+    });
+
+    return () => {
+      sub?.subscription?.unsubscribe();
+    };
   }, []);
 
-  const loadThread = async (key = threadKey, silent = false) => {
-    if (!key) return;
+  const loadMessages = async (silent = false) => {
+    if (!token) return;
     if (!silent) setLoading(true);
     try {
-      const res = await fetch(`/api/support/thread?threadKey=${encodeURIComponent(key)}`, {
+      const res = await fetch('/api/support/thread', {
+        headers: { Authorization: `Bearer ${token}` },
         cache: 'no-store',
       });
       const data = await res.json();
@@ -80,35 +59,41 @@ export default function FloatingContactAdmin() {
   };
 
   useEffect(() => {
-    if (!open || !threadKey) return;
-    loadThread(threadKey);
-    const id = setInterval(() => loadThread(threadKey, true), 4000);
+    if (!open || !token) return;
+    loadMessages();
+    const id = setInterval(() => loadMessages(true), 4000);
     return () => clearInterval(id);
-  }, [open, threadKey]);
+  }, [open, token]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, open]);
 
+  const handleSignIn = async () => {
+    const redirectTo = typeof window !== 'undefined' ? window.location.href : undefined;
+    await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: redirectTo ? { redirectTo } : undefined,
+    });
+  };
+
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     const clean = draft.trim();
-    if (!clean || !threadKey || sending) return;
+    if (!clean || !token || sending) return;
 
     setSending(true);
     setError(null);
     try {
       const res = await fetch('/api/support/thread', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
-          threadKey,
-          userId,
-          senderName,
-          senderEmail,
-          subject,
           message: clean,
-          role: 'user',
+          senderName: user?.user_metadata?.full_name || user?.email || 'User',
           pageUrl: typeof window !== 'undefined' ? window.location.href : '',
         }),
       });
@@ -119,7 +104,7 @@ export default function FloatingContactAdmin() {
       if (data.message) {
         setMessages((prev) => [...prev, data.message]);
       } else {
-        await loadThread(threadKey, true);
+        await loadMessages(true);
       }
     } catch (err: any) {
       setError(err?.message || 'Failed to send.');
@@ -147,18 +132,30 @@ export default function FloatingContactAdmin() {
               <div>
                 <h3 className="text-sm font-bold">Chat with Admin</h3>
                 <p className="text-[11px] text-[#b7c7a5]">
-                  Live support thread — replies appear here.
+                  {user ? (
+                    <Link
+                      href="/fast-browser/messages"
+                      onClick={() => setOpen(false)}
+                      className="text-[#c8e09e] hover:underline"
+                    >
+                      Open full Messages page →
+                    </Link>
+                  ) : (
+                    'Sign in required to contact admin.'
+                  )}
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => loadThread(threadKey)}
-                  className="rounded-lg p-1 text-[#b7c7a5] hover:bg-[#1b2816] hover:text-white"
-                  aria-label="Refresh chat"
-                >
-                  <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-                </button>
+                {user && (
+                  <button
+                    type="button"
+                    onClick={() => loadMessages()}
+                    className="rounded-lg p-1 text-[#b7c7a5] hover:bg-[#1b2816] hover:text-white"
+                    aria-label="Refresh chat"
+                  >
+                    <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
@@ -170,84 +167,78 @@ export default function FloatingContactAdmin() {
               </div>
             </div>
 
-            {messages.length === 0 && (
-              <div className="grid grid-cols-2 gap-2 border-b border-[#24321e] px-4 py-2.5">
-                <input
-                  value={senderName}
-                  onChange={(e) => setSenderName(e.target.value)}
-                  placeholder="Your name"
-                  className="rounded-xl border border-[#2b3b24] bg-[#070c06] px-2.5 py-1.5 text-xs text-white"
-                />
-                <input
-                  type="email"
-                  value={senderEmail}
-                  onChange={(e) => setSenderEmail(e.target.value)}
-                  placeholder="Email (optional)"
-                  className="rounded-xl border border-[#2b3b24] bg-[#070c06] px-2.5 py-1.5 text-xs text-white"
-                />
-                <input
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  placeholder="Topic"
-                  className="col-span-2 rounded-xl border border-[#2b3b24] bg-[#070c06] px-2.5 py-1.5 text-xs text-white"
-                />
-              </div>
-            )}
-
-            <div className="flex-1 space-y-2.5 overflow-y-auto px-4 py-3">
-              {messages.length === 0 && !loading && (
-                <p className="text-center text-xs text-[#9cb575] py-8">
-                  Start the conversation with admin below.
+            {!user ? (
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+                <p className="text-sm font-semibold text-white">Sign in to message Admin</p>
+                <p className="text-xs text-[#b7c7a5]">
+                  So you can receive admin replies directly in your Messages inbox.
                 </p>
-              )}
+                <button
+                  type="button"
+                  onClick={handleSignIn}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#4d6834] hover:bg-[#5d7b40] px-4 py-2.5 text-xs font-bold text-white"
+                >
+                  <LogIn className="h-4 w-4" />
+                  <span>Sign in with Google</span>
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="flex-1 space-y-2.5 overflow-y-auto px-4 py-3">
+                  {messages.length === 0 && !loading && (
+                    <p className="py-8 text-center text-xs text-[#9cb575]">
+                      No messages yet. Say hi to Admin below.
+                    </p>
+                  )}
 
-              {messages.map((m) => {
-                const isAdmin = m.sender_role === 'admin';
-                const text = m.message ?? m.body ?? '';
-                return (
-                  <div
-                    key={m.id}
-                    className={`flex flex-col ${isAdmin ? 'items-start' : 'items-end'}`}
+                  {messages.map((m) => {
+                    const isAdmin = m.sender_role === 'admin';
+                    return (
+                      <div
+                        key={m.id}
+                        className={`flex flex-col ${isAdmin ? 'items-start' : 'items-end'}`}
+                      >
+                        <span className="mb-0.5 text-[10px] text-[#9cb575]">
+                          {isAdmin ? 'Admin' : 'You'}
+                        </span>
+                        <div
+                          className={`max-w-[82%] rounded-2xl px-3 py-2 text-xs leading-relaxed ${
+                            isAdmin
+                              ? 'border border-[#3b522c] bg-[#1a2714] text-[#e7f2d8]'
+                              : 'bg-[#4d6834] text-white'
+                          }`}
+                        >
+                          {m.message ?? m.body ?? ''}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  <div ref={bottomRef} />
+                </div>
+
+                {error && <p className="px-4 pb-1 text-xs text-red-300">{error}</p>}
+
+                <form
+                  onSubmit={handleSend}
+                  className="flex items-center gap-2 border-t border-[#24321e] px-3 py-2.5"
+                >
+                  <input
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    placeholder="Type a message to admin..."
+                    className="flex-1 rounded-xl border border-[#2b3b24] bg-[#070c06] px-3 py-2 text-xs text-white focus:border-[#8fb063] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={sending || !draft.trim()}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#4d6834] hover:bg-[#5d7b40] px-3.5 py-2 text-xs font-bold text-white disabled:opacity-50"
                   >
-                    <span className="mb-0.5 text-[10px] text-[#9cb575]">
-                      {isAdmin ? 'Admin' : m.sender_name || 'You'}
-                    </span>
-                    <div
-                      className={`max-w-[82%] rounded-2xl px-3 py-2 text-xs leading-relaxed ${
-                        isAdmin
-                          ? 'border border-[#3b522c] bg-[#1a2714] text-[#e7f2d8]'
-                          : 'bg-[#4d6834] text-white'
-                      }`}
-                    >
-                      {text}
-                    </div>
-                  </div>
-                );
-              })}
-              <div ref={bottomRef} />
-            </div>
-
-            {error && <p className="px-4 pb-1 text-xs text-red-300">{error}</p>}
-
-            <form
-              onSubmit={handleSend}
-              className="flex items-center gap-2 border-t border-[#24321e] px-3 py-2.5"
-            >
-              <input
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder="Type a message to admin..."
-                className="flex-1 rounded-xl border border-[#2b3b24] bg-[#070c06] px-3 py-2 text-xs text-white focus:border-[#8fb063] focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={sending || !draft.trim()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#4d6834] hover:bg-[#5d7b40] px-3.5 py-2 text-xs font-bold text-white disabled:opacity-50"
-              >
-                <Send className="h-3.5 w-3.5" />
-                <span>Send</span>
-              </button>
-            </form>
+                    <Send className="h-3.5 w-3.5" />
+                    <span>Send</span>
+                  </button>
+                </form>
+              </>
+            )}
           </div>
         </div>
       )}
