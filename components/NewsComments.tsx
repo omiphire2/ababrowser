@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { MessageCircle, Send, LogIn } from 'lucide-react';
+import { MessageCircle, Send, LogIn, Pencil, Trash2, Check, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
 interface CommentItem {
   id: string;
+  userId: string | null;
   author: string;
   body: string;
   created_at: string;
@@ -22,6 +23,11 @@ function getDisplayName(user: any): string {
   return String(raw).trim().replace(/^@/, '');
 }
 
+function formatAuthor(userEmail: any): string {
+  if (!userEmail) return '@user';
+  return `@${String(userEmail).split('@')[0].replace(/^@/, '')}`;
+}
+
 export default function NewsComments({ postId }: { postId: string }) {
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [body, setBody] = useState('');
@@ -29,6 +35,10 @@ export default function NewsComments({ postId }: { postId: string }) {
   const [status, setStatus] = useState<string | null>(null);
   const [user, setUser] = useState<any>(null);
   const [authLoading, setAuthLoading] = useState(true);
+
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editBody, setEditBody] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -57,7 +67,7 @@ export default function NewsComments({ postId }: { postId: string }) {
     const load = async () => {
       const { data, error } = await supabase
         .from('news_comments')
-        .select('id, user_email, body, created_at')
+        .select('id, user_id, user_email, body, created_at')
         .eq('news_id', postId)
         .order('created_at', { ascending: false });
 
@@ -65,9 +75,8 @@ export default function NewsComments({ postId }: { postId: string }) {
         setComments(
           data.map((row: any) => ({
             id: String(row.id),
-            author: row.user_email
-              ? `@${String(row.user_email).split('@')[0].replace(/^@/, '')}`
-              : '@user',
+            userId: row.user_id ? String(row.user_id) : null,
+            author: formatAuthor(row.user_email),
             body: String(row.body || ''),
             created_at: String(row.created_at || ''),
           }))
@@ -103,7 +112,7 @@ export default function NewsComments({ postId }: { postId: string }) {
         user_email: username,
         body: trimmed,
       })
-      .select('id, user_email, body, created_at')
+      .select('id, user_id, user_email, body, created_at')
       .single();
 
     if (error) {
@@ -112,7 +121,8 @@ export default function NewsComments({ postId }: { postId: string }) {
       setComments((prev) => [
         {
           id: String(data.id),
-          author: `@${String(data.user_email || username).split('@')[0].replace(/^@/, '')}`,
+          userId: data.user_id ? String(data.user_id) : user.id,
+          author: formatAuthor(data.user_email || username),
           body: String(data.body || trimmed),
           created_at: String(data.created_at || new Date().toISOString()),
         },
@@ -123,6 +133,74 @@ export default function NewsComments({ postId }: { postId: string }) {
     }
 
     setSubmitting(false);
+  };
+
+  const startEdit = (comment: CommentItem) => {
+    setEditingId(comment.id);
+    setEditBody(comment.body);
+    setStatus(null);
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditBody('');
+  };
+
+  const saveEdit = async (commentId: string) => {
+    if (!user) return;
+    const trimmed = editBody.trim();
+    if (!trimmed || busyId) return;
+
+    setBusyId(commentId);
+    setStatus(null);
+
+    const { data, error } = await supabase
+      .from('news_comments')
+      .update({ body: trimmed })
+      .eq('id', commentId)
+      .eq('user_id', user.id)
+      .select('id, user_id, user_email, body, created_at')
+      .single();
+
+    if (error) {
+      setStatus(`Failed to update comment: ${error.message}`);
+    } else {
+      setComments((prev) =>
+        prev.map((c) =>
+          c.id === commentId
+            ? { ...c, body: data ? String(data.body || trimmed) : trimmed }
+            : c
+        )
+      );
+      setEditingId(null);
+      setEditBody('');
+      setStatus('Comment updated.');
+    }
+
+    setBusyId(null);
+  };
+
+  const handleDelete = async (commentId: string) => {
+    if (!user || busyId) return;
+
+    setBusyId(commentId);
+    setStatus(null);
+
+    const { error } = await supabase
+      .from('news_comments')
+      .delete()
+      .eq('id', commentId)
+      .eq('user_id', user.id);
+
+    if (error) {
+      setStatus(`Failed to delete comment: ${error.message}`);
+    } else {
+      setComments((prev) => prev.filter((c) => c.id !== commentId));
+      if (editingId === commentId) cancelEdit();
+      setStatus('Comment deleted.');
+    }
+
+    setBusyId(null);
   };
 
   return (
@@ -175,12 +253,74 @@ export default function NewsComments({ postId }: { postId: string }) {
         {comments.length === 0 ? (
           <p className="text-xs text-slate-400">No comments yet. Be the first to reply.</p>
         ) : (
-          comments.map((c) => (
-            <div key={c.id} className="rounded-xl border border-[#1d2a18] bg-[#070c06] p-3 space-y-1">
-              <div className="text-xs font-semibold text-[#c8e09e]">{c.author}</div>
-              <p className="text-sm text-slate-200 whitespace-pre-line">{c.body}</p>
-            </div>
-          ))
+          comments.map((c) => {
+            const isOwner = Boolean(user?.id && c.userId && c.userId === user.id);
+            const isEditing = editingId === c.id;
+            const isBusy = busyId === c.id;
+
+            return (
+              <div key={c.id} className="rounded-xl border border-[#1d2a18] bg-[#070c06] p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-semibold text-[#c8e09e]">{c.author}</div>
+                  {isOwner && !isEditing && (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => startEdit(c)}
+                        disabled={Boolean(busyId)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#2b3b24] bg-[#0d140b] hover:border-[#6e874c] px-2 py-1 text-[11px] text-[#dce8cb] disabled:opacity-40"
+                      >
+                        <Pencil className="h-3 w-3 text-[#c8e09e]" />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(c.id)}
+                        disabled={Boolean(busyId)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-red-900/60 bg-red-950/30 hover:bg-red-950/60 px-2 py-1 text-[11px] text-red-200 disabled:opacity-40"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        <span>Delete</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {isEditing ? (
+                  <div className="space-y-2">
+                    <textarea
+                      value={editBody}
+                      onChange={(e) => setEditBody(e.target.value)}
+                      rows={2}
+                      className="w-full rounded-xl border border-[#6e874c] bg-[#070c06] px-3 py-2 text-sm text-white focus:outline-none"
+                    />
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => saveEdit(c.id)}
+                        disabled={isBusy || !editBody.trim()}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#6e874c]/80 bg-[#2f3e22] hover:bg-[#3d522b] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40"
+                      >
+                        <Check className="h-3.5 w-3.5 text-[#c8e09e]" />
+                        <span>Save</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={cancelEdit}
+                        disabled={isBusy}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#2b3b24] bg-[#0d140b] px-3 py-1.5 text-xs text-slate-300 disabled:opacity-40"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        <span>Cancel</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-sm text-slate-200 whitespace-pre-line">{c.body}</p>
+                )}
+              </div>
+            );
+          })
         )}
       </div>
     </section>
