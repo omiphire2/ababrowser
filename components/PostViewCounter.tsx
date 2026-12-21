@@ -53,7 +53,6 @@ export default function PostViewCounter({
   useEffect(() => {
     sentRef.current = false;
     const nextInit = Math.max(0, Number(initialViews ?? 0));
-    // Never let a stale parent 0 wipe out a view we already counted in this session
     if (nextInit > viewsRef.current || viewsRef.current === 0) {
       applyViews(nextInit);
     }
@@ -92,7 +91,6 @@ export default function PostViewCounter({
           markDeviceSeen(postId);
           applyViews(Math.max(d.viewsCount, optimistic));
         } else if (d.viewsCount > 0 || viewsRef.current <= 1) {
-          // If RPC isn't deployed yet and returned 0, keep optimistic 1 instead of snapping to 0
           applyViews(d.viewsCount === 0 && optimistic === 1 ? 1 : d.viewsCount);
         }
       })
@@ -108,29 +106,31 @@ export default function PostViewCounter({
 
   useEffect(() => {
     if (!postId || !trackOnVisible || incrementOnMount) return;
-    const el = rootRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const pill = rootRef.current;
+    if (!pill || typeof IntersectionObserver === 'undefined') return;
 
+    const target: Element = pill.closest('article') || pill;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let triggered = false;
     const controller = new AbortController();
 
     const observer = new IntersectionObserver(
       (entries) => {
-        const entry = entries[0];
-        if (entry?.isIntersecting && !sentRef.current) {
+        if (triggered || sentRef.current) return;
+        const visible = entries.some((entry) => entry.isIntersecting);
+        if (visible && !timer) {
           timer = setTimeout(() => {
+            if (triggered || sentRef.current) return;
+            triggered = true;
             observer.disconnect();
             sendView(controller.signal);
-          }, 800);
-        } else if (timer) {
-          clearTimeout(timer);
-          timer = null;
+          }, 600);
         }
       },
-      { threshold: 0.5 }
+      { threshold: 0.15, rootMargin: '0px 0px 120px 0px' }
     );
 
-    observer.observe(el);
+    observer.observe(target);
     return () => {
       if (timer) clearTimeout(timer);
       observer.disconnect();
