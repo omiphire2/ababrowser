@@ -1,4 +1,5 @@
 'use client';
+import { notifyUserEvent } from '@/lib/notify';
 import BrandLogo from '@/components/BrandLogo';
 
 import SiteFooter from '@/components/SiteFooter';
@@ -445,6 +446,12 @@ function ChannelFeedRow({
           },
           { onConflict: 'news_id,voter_key' }
         );
+      if (nextVote === 'like') {
+        const authorId = item?.author_id || item?.user_id || '';
+        if (authorId && authorId !== uid) {
+          await notifyUserEvent({ kind: 'like', recipientId: String(authorId), title: 'New like on your post', body: `Someone liked "${item?.title || 'your post'}".`, linkUrl: `/fast-browser/news/${newsId}` });
+        }
+      }
       }
     } catch {}
   };

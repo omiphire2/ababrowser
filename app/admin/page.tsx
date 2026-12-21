@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import AdminBroadcastBox from '@/components/AdminBroadcastBox';
 import { Check, X, LogOut, Upload, Plus, ImagePlus, Trash2 } from 'lucide-react';
 
 export default function AdminDashboard() {
@@ -289,6 +290,18 @@ export default function AdminDashboard() {
           </form>
         )}
       </div>
+          <section className="max-w-4xl mx-auto px-4 sm:px-6 pb-6 space-y-2">
+  <div className="flex items-center justify-between gap-2">
+    <span className="text-xs font-semibold text-[#c8e09e]">Broadcast Notification</span>
+    <input
+      type="password"
+      placeholder="Admin key (if set)"
+      onChange={(e) => { try { localStorage.setItem("aba_admin_support_key", e.target.value); } catch {} }}
+      className="bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1 text-xs text-white w-44"
+    />
+  </div>
+  <AdminBroadcastBox adminKey={typeof window !== "undefined" ? (localStorage.getItem("aba_admin_support_key") || "") : ""} />
+</section>
           <SiteFooter />
         <AdminPushSender posts={[]} />
 </main>
