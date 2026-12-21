@@ -1,12 +1,22 @@
 import { NextResponse } from 'next/server';
-import webpush from 'web-push';
+import { createRequire } from 'module';
 import { createClient } from '@supabase/supabase-js';
 
-webpush.setVapidDetails(
-  process.env.VAPID_SUBJECT || 'mailto:admin@ababrowser.com',
-  process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!,
-  process.env.VAPID_PRIVATE_KEY!
-);
+const require = createRequire(import.meta.url);
+
+function getWebPush() {
+  const webpush = require('web-push');
+  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+  const privateKey = process.env.VAPID_PRIVATE_KEY;
+  const subject = process.env.VAPID_SUBJECT || 'mailto:admin@ababrowser.com';
+
+  if (!publicKey || !privateKey) {
+    throw new Error('Missing VAPID keys in environment variables.');
+  }
+
+  webpush.setVapidDetails(subject, publicKey, privateKey);
+  return webpush;
+}
 
 export async function POST(req: Request) {
   try {
@@ -15,10 +25,17 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'title and body are required' }, { status: 400 });
     }
 
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    );
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!supabaseUrl || !serviceKey) {
+      return NextResponse.json(
+        { error: 'Missing Supabase URL or service role key.' },
+        { status: 500 }
+      );
+    }
+
+    const webpush = getWebPush();
+    const supabase = createClient(supabaseUrl, serviceKey);
 
     const { data: subs, error } = await supabase
       .from('push_subscriptions')
@@ -38,6 +55,7 @@ export async function POST(req: Request) {
     let failed = 0;
 
     for (const s of subs || []) {
+      if (!s.endpoint || !s.p256dh || !s.auth) continue;
       try {
         await webpush.sendNotification(
           {
