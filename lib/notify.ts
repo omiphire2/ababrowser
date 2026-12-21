@@ -84,3 +84,22 @@ export async function notifyPostSubscribers(params: {
     }),
   }).catch(() => {});
 }
+export async function resolvePostAuthorId(post: any): Promise<string> {
+  const direct = post?.author_id || post?.user_id || post?.creator_id || '';
+  if (direct) return String(direct);
+
+  const email = String(post?.author_email || '').trim();
+  if (email) {
+    try {
+      const { data } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('email', email)
+        .limit(1)
+        .maybeSingle();
+      if (data?.id) return String(data.id);
+    } catch {}
+  }
+
+  return '';
+}
