@@ -302,7 +302,7 @@ export default function ProfilePage() {
       .from('post_notifications')
       .update({ enabled: false })
       .eq('subscriber_id', user.id)
-      .eq('creator_id', creatorId);
+      .eq('target_user_id', creatorId);
     await loadSocialAndPosts(user.id);
   }
 

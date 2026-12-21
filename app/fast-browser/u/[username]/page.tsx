@@ -106,7 +106,7 @@ function PublicProfileContent() {
             .from('post_notifications')
             .select('*')
             .eq('subscriber_id', user.id)
-            .eq('creator_id', prof.id)
+            .eq('target_user_id', prof.id)
             .maybeSingle(),
         ]);
 
@@ -169,8 +169,8 @@ function PublicProfileContent() {
     if (!requireCompleteProfile() || !target) return;
     const next = !notifEnabled;
     const { error } = await supabase.from('post_notifications').upsert(
-      { subscriber_id: me.id, creator_id: target.id, enabled: next },
-      { onConflict: 'subscriber_id,creator_id' }
+      { subscriber_id: me.id, target_user_id: target.id, enabled: next },
+      { onConflict: 'subscriber_id,target_user_id' }
     );
     if (error) setMsg(error.message);
     else {
@@ -183,21 +183,26 @@ function PublicProfileContent() {
     if (!me?.id || !target?.id || relBusy) return;
     setRelBusy(true);
     try {
-      const { error } = await supabase
+      const { data: deleted, error } = await supabase
         .from('friend_requests')
         .delete()
         .or(
           `and(requester_id.eq.${me.id},recipient_id.eq.${target.id}),and(requester_id.eq.${target.id},recipient_id.eq.${me.id})`
-        );
+        )
+        .select('id');
       if (error) {
         setMsg(error.message);
+        return;
+      }
+      if (!deleted || deleted.length === 0) {
+        setMsg('Could not remove friend (check friend_requests DELETE RLS policy).');
         return;
       }
       await supabase
         .from('post_notifications')
         .delete()
         .eq('subscriber_id', me.id)
-        .eq('creator_id', target.id);
+        .eq('target_user_id', target.id);
       setFriendStatus('none');
       setNotifEnabled(false);
       setMsg('Removed from friends.');
@@ -241,7 +246,7 @@ function PublicProfileContent() {
           .from('post_notifications')
           .delete()
           .eq('subscriber_id', me.id)
-          .eq('creator_id', target.id);
+          .eq('target_user_id', target.id);
         setIsBlocked(true);
         setFriendStatus('none');
         setNotifEnabled(false);
