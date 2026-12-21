@@ -86,7 +86,6 @@ export async function POST(req: Request) {
 
     const payload = await req.json();
 
-    // Admin broadcast to all users
     if (payload?.broadcast === true) {
       if (!isAuthorizedAdmin(req)) {
         return NextResponse.json({ error: 'Unauthorized admin broadcast.' }, { status: 401 });
@@ -118,7 +117,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, notification: data });
     }
 
-    // Authenticated social/post-alert notification
     const actor = await getAuthUser(req, supabase);
     if (!actor) return NextResponse.json({ error: 'Sign in required.' }, { status: 401 });
 
@@ -160,7 +158,7 @@ export async function POST(req: Request) {
 
     const recipientId = String(payload?.recipientId || '').trim();
     if (!recipientId || recipientId === actor.id) {
-      return NextResponse.json({ error: 'Valid recipientId is required.' }, { status: 400 });
+      return NextResponse.json({ ok: true, skipped: true });
     }
 
     const { data, error } = await supabase
@@ -195,7 +193,29 @@ export async function PATCH(req: Request) {
     const user = await getAuthUser(req, supabase);
     if (!user) return NextResponse.json({ error: 'Sign in required.' }, { status: 401 });
 
-    const { id, all, isBroadcast, broadcastIds } = await req.json();
+    const { id, all, isBroadcast, broadcastIds, adminEdit, title, body, linkUrl } = await req.json();
+
+    if (adminEdit) {
+      if (!isAuthorizedAdmin(req)) {
+        return NextResponse.json({ error: 'Unauthorized admin edit.' }, { status: 401 });
+      }
+      if (!id) return NextResponse.json({ error: 'Notification id is required.' }, { status: 400 });
+
+      const updates: Record<string, any> = {};
+      if (typeof title === 'string') updates.title = title.trim() || 'Admin Announcement';
+      if (typeof body === 'string') updates.body = body.trim() || null;
+      if (typeof linkUrl === 'string') updates.link_url = linkUrl.trim() || '/fast-browser';
+
+      const { data, error } = await supabase
+        .from('notifications')
+        .update(updates)
+        .eq('id', id)
+        .select('*')
+        .single();
+
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ ok: true, notification: data });
+    }
 
     if (all) {
       await supabase
@@ -233,5 +253,37 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ ok: true });
   } catch (e: any) {
     return NextResponse.json({ error: e?.message || 'Failed to update read status.' }, { status: 500 });
+  }
+}
+export async function DELETE(req: Request) {
+  try {
+    const supabase = getAdminSupabase();
+    if (!supabase) {
+      return NextResponse.json({ error: 'SUPABASE_SERVICE_ROLE_KEY is required.' }, { status: 500 });
+    }
+
+    if (!isAuthorizedAdmin(req)) {
+      return NextResponse.json({ error: 'Unauthorized admin delete.' }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    let id = (searchParams.get('id') || '').trim();
+    if (!id) {
+      const body = await req.json().catch(() => ({}));
+      id = String(body?.id || '').trim();
+    }
+
+    if (!id) {
+      return NextResponse.json({ error: 'Notification id is required.' }, { status: 400 });
+    }
+
+    await supabase.from('notification_reads').delete().eq('notification_id', id);
+
+    const { error } = await supabase.from('notifications').delete().eq('id', id);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+    return NextResponse.json({ ok: true, deletedId: id });
+  } catch (e: any) {
+    return NextResponse.json({ error: e?.message || 'Failed to delete notification.' }, { status: 500 });
   }
 }
