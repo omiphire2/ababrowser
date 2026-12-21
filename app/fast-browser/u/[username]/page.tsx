@@ -37,6 +37,8 @@ function PublicProfileContent() {
   const [quickStatus, setQuickStatus] = useState<string | null>(null);
   const [sendingQuick, setSendingQuick] = useState(false);
   const [notifEnabled, setNotifEnabled] = useState(false);
+  const [isBlocked, setIsBlocked] = useState(false);
+  const [relBusy, setRelBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [msg, setMsg] = useState('');
   const [loading, setLoading] = useState(true);
@@ -109,6 +111,8 @@ function PublicProfileContent() {
         ]);
 
         if (reqs?.status === 'accepted') setFriendStatus('accepted');
+        const { data: blk } = await supabase.from('blocked_users').select('id').eq('blocker_id', user.id).eq('blocked_user_id', prof.id).maybeSingle();
+        setIsBlocked(Boolean(blk));
         else if (reqs?.status === 'pending' && reqs.requester_id === user.id) setFriendStatus('pending_sent');
         else if (reqs?.status === 'pending' && reqs.recipient_id === user.id) setFriendStatus('pending_received');
         else setFriendStatus('none');
@@ -167,6 +171,79 @@ function PublicProfileContent() {
     else {
       setNotifEnabled(next);
       setMsg(next ? 'Post notifications turned ON.' : 'Post notifications turned OFF.');
+    }
+  }
+
+  async function handleUnfriend() {
+    if (!me?.id || !target?.id || relBusy) return;
+    setRelBusy(true);
+    try {
+      const { error } = await supabase
+        .from('friend_requests')
+        .delete()
+        .or(
+          `and(requester_id.eq.${me.id},recipient_id.eq.${target.id}),and(requester_id.eq.${target.id},recipient_id.eq.${me.id})`
+        );
+      if (error) {
+        setMsg(error.message);
+        return;
+      }
+      await supabase
+        .from('post_notifications')
+        .delete()
+        .eq('subscriber_id', me.id)
+        .eq('creator_id', target.id);
+      setFriendStatus('none');
+      setNotifEnabled(false);
+      setMsg('Removed from friends.');
+    } finally {
+      setRelBusy(false);
+    }
+  }
+
+  async function handleToggleBlock() {
+    if (!me?.id || !target?.id || relBusy) return;
+    setRelBusy(true);
+    try {
+      if (isBlocked) {
+        const { error } = await supabase
+          .from('blocked_users')
+          .delete()
+          .eq('blocker_id', me.id)
+          .eq('blocked_user_id', target.id);
+        if (error) {
+          setMsg(error.message);
+          return;
+        }
+        setIsBlocked(false);
+        setMsg('User unblocked.');
+      } else {
+        const { error } = await supabase.from('blocked_users').upsert(
+          { blocker_id: me.id, blocked_user_id: target.id },
+          { onConflict: 'blocker_id,blocked_user_id' }
+        );
+        if (error) {
+          setMsg(error.message);
+          return;
+        }
+        await supabase
+          .from('friend_requests')
+          .delete()
+          .or(
+            `and(requester_id.eq.${me.id},recipient_id.eq.${target.id}),and(requester_id.eq.${target.id},recipient_id.eq.${me.id})`
+          );
+        await supabase
+          .from('post_notifications')
+          .delete()
+          .eq('subscriber_id', me.id)
+          .eq('creator_id', target.id);
+        setIsBlocked(true);
+        setFriendStatus('none');
+        setNotifEnabled(false);
+        setMsg('User blocked.');
+      }
+    } finally {
+      setRelBusy(false);
     }
   }
 
@@ -284,8 +361,8 @@ function PublicProfileContent() {
             {!isSelf && (
               <div className="flex flex-wrap gap-2">
                 <button
-                  onClick={handleFriendAction}
-                  disabled={friendStatus === 'pending_sent' || friendStatus === 'accepted'}
+                  onClick={friendStatus === 'accepted' ? handleUnfriend : handleFriendAction}
+                  disabled={friendStatus === 'pending_sent' || relBusy}
                   className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5"
                 >
                   {friendStatus === 'accepted' ? (
