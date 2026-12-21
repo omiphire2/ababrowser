@@ -41,67 +41,82 @@ export default function PostViewCounter({
   const initialNum = Math.max(0, Number(initialViews ?? 0));
   const [views, setViews] = useState<number>(initialNum);
   const rootRef = useRef<HTMLSpanElement | null>(null);
-  const sentRef = useRef(false);
+  const inFlightRef = useRef(false);
+  const completedRef = useRef(false);
   const viewsRef = useRef(initialNum);
 
-  const applyViews = (next: number) => {
+  const applyViews = (next: number, allowLower = false) => {
     const safe = Math.max(0, Number(next) || 0);
+    if (!allowLower && safe < viewsRef.current) return;
     viewsRef.current = safe;
     setViews(safe);
   };
 
   useEffect(() => {
-    sentRef.current = false;
+    completedRef.current = false;
+    inFlightRef.current = false;
     const nextInit = Math.max(0, Number(initialViews ?? 0));
-    if (nextInit > viewsRef.current || viewsRef.current === 0) {
-      applyViews(nextInit);
+    if (nextInit > viewsRef.current) {
+      applyViews(nextInit, true);
     }
   }, [initialViews, postId]);
 
-  const sendView = (signal?: AbortSignal) => {
-    if (!postId || sentRef.current) return;
-    sentRef.current = true;
+  const syncOrRecordView = async () => {
+    if (!postId || inFlightRef.current || completedRef.current) return;
+    inFlightRef.current = true;
 
     const alreadySeen = hasDeviceSeen(postId);
-    if (alreadySeen) {
-      fetch(`/api/views?id=${encodeURIComponent(postId)}`, { cache: 'no-store', signal })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          if (typeof d?.viewsCount === 'number' && d.viewsCount >= viewsRef.current) {
-            applyViews(d.viewsCount);
-          }
-        })
-        .catch(() => {});
-      return;
-    }
 
-    const optimistic = viewsRef.current + 1;
-    applyViews(optimistic);
-
-    fetch('/api/views', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: postId }),
-      signal,
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (typeof d?.viewsCount !== 'number') return;
-        if (d.counted === true) {
-          markDeviceSeen(postId);
-          applyViews(Math.max(d.viewsCount, optimistic));
-        } else if (d.viewsCount > 0 || viewsRef.current <= 1) {
-          applyViews(d.viewsCount === 0 && optimistic === 1 ? 1 : d.viewsCount);
+    try {
+      if (alreadySeen) {
+        const res = await fetch(`/api/views?id=${encodeURIComponent(postId)}`, {
+          cache: 'no-store',
+          credentials: 'include',
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (typeof data?.viewsCount === 'number') {
+          applyViews(data.viewsCount, true);
+          completedRef.current = true;
         }
-      })
-      .catch(() => {});
+        return;
+      }
+
+      const optimistic = viewsRef.current + 1;
+      applyViews(optimistic);
+
+      const res = await fetch('/api/views', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ id: postId }),
+      });
+      if (!res.ok) {
+        applyViews(Math.max(0, optimistic - 1), true);
+        return;
+      }
+
+      const data = await res.json();
+      markDeviceSeen(postId);
+      completedRef.current = true;
+
+      if (typeof data?.viewsCount === 'number') {
+        if (data.counted === true) {
+          applyViews(Math.max(data.viewsCount, optimistic));
+        } else {
+          applyViews(data.viewsCount, true);
+        }
+      }
+    } catch {
+      // Do not lock completedRef on network failure so a later visibility/mount can retry.
+    } finally {
+      inFlightRef.current = false;
+    }
   };
 
   useEffect(() => {
     if (!postId || !incrementOnMount) return;
-    const controller = new AbortController();
-    sendView(controller.signal);
-    return () => controller.abort();
+    void syncOrRecordView();
   }, [postId, incrementOnMount]);
 
   useEffect(() => {
@@ -111,20 +126,19 @@ export default function PostViewCounter({
 
     const target: Element = pill.closest('article') || pill;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    let triggered = false;
-    const controller = new AbortController();
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (triggered || sentRef.current) return;
+        if (completedRef.current || inFlightRef.current) return;
         const visible = entries.some((entry) => entry.isIntersecting);
         if (visible && !timer) {
           timer = setTimeout(() => {
-            if (triggered || sentRef.current) return;
-            triggered = true;
-            observer.disconnect();
-            sendView(controller.signal);
+            timer = null;
+            void syncOrRecordView();
           }, 600);
+        } else if (!visible && timer) {
+          clearTimeout(timer);
+          timer = null;
         }
       },
       { threshold: 0.15, rootMargin: '0px 0px 120px 0px' }
@@ -134,17 +148,16 @@ export default function PostViewCounter({
     return () => {
       if (timer) clearTimeout(timer);
       observer.disconnect();
-      controller.abort();
     };
   }, [postId, trackOnVisible, incrementOnMount]);
 
   return (
     <span
       ref={rootRef}
-      className={`inline-flex items-center gap-1 text-xs text-[#b7c7a5] ${className}`}
-      title={`${views.toLocaleString()} views`}
+      className={`inline-flex items-center gap-1 text-xs tabular-nums ${className}`}
+      title={`${views} views`}
     >
-      <Eye className="h-3.5 w-3.5 text-[#9cb575]" />
+      <Eye className="w-3.5 h-3.5 shrink-0" />
       <span>{formatViews(views)}</span>
     </span>
   );
