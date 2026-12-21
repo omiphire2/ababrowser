@@ -329,6 +329,7 @@ function ChannelFeedRow({
   }, [item.id]);
   const [voterKey, setVoterKey] = useState<string>('');
   const [voterUserId, setVoterUserId] = useState<string | null>(null);
+  const [voteAuthMsg, setVoteAuthMsg] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -399,6 +400,25 @@ function ChannelFeedRow({
 
   const toggleVote = async (next: 'like' | 'dislike') => {
     const newsId = String(item.id);
+    let uid = voterUserId;
+    if (!uid) {
+      try {
+        const { data } = await supabase.auth.getUser();
+        uid = data?.user?.id ?? null;
+        if (uid) {
+          setVoterUserId(uid);
+          setVoterKey(`user:${uid}`);
+        }
+      } catch {}
+    }
+
+    if (!uid) {
+      setVoteAuthMsg('Sign in first to like or comment.');
+      return;
+    }
+
+    setVoteAuthMsg(null);
+    const key = `user:${uid}`;
     const prevVote = vote;
     const nextVote: 'like' | 'dislike' | null = prevVote === next ? null : next;
 
@@ -407,20 +427,19 @@ function ChannelFeedRow({
     setDislikeCount((c) => Math.max(0, c + (nextVote === 'dislike' ? 1 : 0) - (prevVote === 'dislike' ? 1 : 0)));
 
     try {
-      if (nextVote === null) localStorage.removeItem(`aba_vote_${newsId}`);
-      else localStorage.setItem(`aba_vote_${newsId}`, nextVote);
+      if (nextVote === null) localStorage.removeItem(`aba_vote_${newsId}:${uid}`);
+      else localStorage.setItem(`aba_vote_${newsId}:${uid}`, nextVote);
     } catch {}
 
-    if (!voterKey) return;
     try {
       if (nextVote === null) {
-        await supabase.from('news_votes').delete().eq('news_id', newsId).eq('voter_key', voterKey);
+        await supabase.from('news_votes').delete().eq('news_id', newsId).eq('voter_key', key);
       } else {
         await supabase.from('news_votes').upsert(
           {
             news_id: newsId,
-            voter_key: voterKey,
-            user_id: voterUserId,
+            voter_key: key,
+            user_id: uid,
             vote: nextVote,
             updated_at: new Date().toISOString(),
           },
@@ -611,6 +630,18 @@ function ChannelFeedRow({
             </button>
           )}
         </div>
+      {voteAuthMsg && (
+        <div className="mx-3.5 mb-2 flex items-center justify-between gap-2 rounded-xl border border-[#6e874c]/60 bg-[#121c0e] px-3 py-2 text-xs text-[#dce8cb]">
+          <span>{voteAuthMsg}</span>
+          <button
+            type="button"
+            onClick={() => setVoteAuthMsg(null)}
+            className="text-[11px] font-semibold text-[#c8e09e] underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
         <button
           type="button"
