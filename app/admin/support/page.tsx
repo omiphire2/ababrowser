@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, KeyRound, RefreshCw, Search, Send, User } from 'lucide-react';
+import AdminBroadcastBox from '@/components/AdminBroadcastBox';
 
 interface ThreadSummary {
   thread_key: string;
@@ -222,6 +223,8 @@ export default function AdminSupportPage() {
         </div>
 
         {error && <p className="text-xs text-red-300">{error}</p>}
+
+        <AdminBroadcastBox adminKey={adminKey} />
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <aside className="flex max-h-[38vh] md:max-h-[74vh] flex-col rounded-2xl border border-[#2b3b24] bg-[#0e170b] p-2.5">

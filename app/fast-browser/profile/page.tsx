@@ -349,6 +349,12 @@ export default function ProfilePage() {
                 Chat
               </Link>
               <Link
+                href="/fast-browser/notifications"
+                className="text-xs font-semibold text-[#dce8cb] bg-[#1a2714] border border-[#3b522c] hover:border-[#8fb063] px-3 py-1.5 rounded-xl transition"
+              >
+                Alerts
+              </Link>
+              <Link
                 href="/fast-browser/messages"
                 className="text-xs font-semibold text-[#c8e09e] bg-[#0e170b] border border-[#2b3b24] hover:border-[#7d9956] px-3 py-1.5 rounded-xl transition"
               >
