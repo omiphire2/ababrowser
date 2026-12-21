@@ -653,6 +653,7 @@ function ChannelFeedRow({
 
                   <PostViewCounter
             postId={String(item.id)}
+            trackOnVisible
             initialViews={Number(item?.views_count ?? item?.view_count ?? 0)}
             className="rounded-full border border-[#2b3b24] bg-[#0e170b] px-2.5 py-1 text-[#dce8cb]"
           />
