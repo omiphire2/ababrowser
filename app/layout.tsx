@@ -1,4 +1,5 @@
 import FloatingContactAdmin from '@/components/FloatingContactAdmin';
+import FloatingNotifications from '@/components/FloatingNotifications';
 import FloatingSearchButton from '@/components/FloatingSearchButton';
 import NewsPushPrompt from '@/components/NewsPushPrompt';
 import type { Metadata } from "next";
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">{children}        <NewsPushPrompt />
               <FloatingSearchButton />
+              <FloatingNotifications />
               <FloatingContactAdmin />
       </body>
     </html>
