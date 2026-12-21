@@ -342,6 +342,19 @@ function ChannelFeedRow({
       else setDislikeCount((c) => c + 1);
     }
   };
+  const [mediaIdx, setMediaIdx] = useState(0);
+  const mediaList: Array<{ type: 'video' | 'image'; url: string }> = [];
+  const seenMedia = new Set<string>();
+  const addMedia = (type: 'video' | 'image', raw: any) => {
+    const u = typeof raw === 'string' ? raw.trim() : '';
+    if (!u || seenMedia.has(u)) return;
+    seenMedia.add(u);
+    mediaList.push({ type, url: u });
+  };
+  addMedia('video', item.video_url);
+  if (Array.isArray(item.gallery_urls)) item.gallery_urls.forEach((u: any) => addMedia('image', u));
+  addMedia('image', item.image_url);
+  const activeMedia = mediaList[mediaIdx] ?? mediaList[0] ?? null;
   const photoCount = Math.max(
     Array.isArray(item.gallery_urls) ? item.gallery_urls.length : 0,
     item.image_url ? 1 : 0
@@ -353,27 +366,55 @@ function ChannelFeedRow({
     <article className="group relative overflow-hidden rounded-2xl border border-[#2b3b24] hover:border-[#6e874c] bg-[#080d07] transition shadow-lg shadow-black/40">
       {/* Auto-fit full media box (shows full image without cropping) */}
       <div className="relative w-full overflow-hidden bg-[#070c06]">
-        <Link href={`/fast-browser/news/${item.id}`} className="flex w-full items-center justify-center">
-          {item.video_url ? (
-            <video
-              src={item.video_url}
-              muted
-              playsInline
-              preload="metadata"
-              className="w-full h-auto max-h-[520px] object-contain"
-            />
-          ) : item.image_url ? (
-            <img
-              src={item.image_url}
-              alt={item.title}
-              className="w-full h-auto max-h-[520px] object-contain"
-            />
-          ) : (
-            <div className="flex h-48 w-full items-center justify-center bg-[#131d10]">
-              <Newspaper className="h-10 w-10 text-[#697e4e]" />
-            </div>
+        <div className="relative flex w-full items-center justify-center">
+          <Link href={`/fast-browser/news/${item.id}`} className="flex w-full items-center justify-center">
+            {activeMedia?.type === 'video' ? (
+              <video
+                src={activeMedia.url}
+                controls
+                playsInline
+                preload="metadata"
+                className="w-full h-auto max-h-[520px] object-contain"
+              />
+            ) : activeMedia?.type === 'image' ? (
+              <img
+                src={activeMedia.url}
+                alt={item.title}
+                className="w-full h-auto max-h-[520px] object-contain"
+              />
+            ) : (
+              <div className="flex h-48 w-full items-center justify-center bg-[#131d10]">
+                <Newspaper className="h-10 w-10 text-[#697e4e]" />
+              </div>
+            )}
+          </Link>
+          {mediaList.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setMediaIdx((i) => (i - 1 + mediaList.length) % mediaList.length);
+                }}
+                aria-label="Previous attachment"
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 rounded-full bg-black/75 px-2.5 py-1.5 text-xs font-bold text-white border border-white/20"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setMediaIdx((i) => (i + 1) % mediaList.length);
+                }}
+                aria-label="Next attachment"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full bg-black/75 px-2.5 py-1.5 text-xs font-bold text-white border border-white/20"
+              >
+                ›
+              </button>
+            </>
           )}
-        </Link>
+        </div>
 
         {/* Subtle bottom scrim */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
@@ -387,7 +428,7 @@ function ChannelFeedRow({
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-[10px] font-semibold text-white border border-white/20 backdrop-blur-sm">
-                <Images className="h-3 w-3" /> {photoCount}
+                <Images className="h-3 w-3" /> {mediaList.length || photoCount}
               </span>
             )}
           </div>

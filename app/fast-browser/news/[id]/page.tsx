@@ -1,3 +1,4 @@
+import NewsMediaGallery from '@/components/NewsMediaGallery';
 import NewsComments from '@/components/NewsComments';
 export const instant = false;
 import { connection } from 'next/server';
@@ -45,7 +46,7 @@ export async function generateMetadata({
     try {
       const { data, error } = await supabase
         .from('news_posts')
-        .select('id, title, content, image_url, gallery_urls, author_name, status')
+        .select('id, title, content, image_url, gallery_urls, video_url, author_name, status')
         .eq('id', id)
         .maybeSingle();
 
@@ -140,12 +141,14 @@ export default async function NewsArticlePage({
   let author = '';
   let summary = '';
   let imageUrl = '';
+  let videoUrl = '';
+  let galleryUrls: string[] = [];
 
   try {
     const { supabase } = await import('@/lib/supabase');
     const { data } = await supabase
       .from('news_posts')
-      .select('id, title, content, image_url, gallery_urls, author_name, status')
+      .select('id, title, content, image_url, gallery_urls, video_url, author_name, status')
       .eq('id', id)
       .maybeSingle();
 
@@ -158,6 +161,8 @@ export default async function NewsArticlePage({
         : '';
       const pageImg = (typeof data.image_url === 'string' && data.image_url.trim()) || pageGalleryFirst;
       if (pageImg) imageUrl = toAbsoluteUrl(pageImg);
+      if (typeof data.video_url === 'string' && data.video_url.trim()) videoUrl = toAbsoluteUrl(data.video_url.trim());
+      if (Array.isArray(data.gallery_urls)) galleryUrls = data.gallery_urls.map((u: any) => toAbsoluteUrl(String(u || '').trim())).filter(Boolean);
     }
   } catch {
     // Fallback render if lookup fails
@@ -171,13 +176,12 @@ export default async function NewsArticlePage({
         </a>
         <h1 className="text-2xl font-bold leading-snug">{title}</h1>
         {author && <p className="text-xs text-slate-400">{author}</p>}
-        {imageUrl && (
-          <img
-            src={imageUrl}
-            alt={title}
-            className="w-full rounded-2xl border border-white/10 object-contain max-h-[480px] bg-slate-950"
-          />
-        )}
+        <NewsMediaGallery
+          title={title}
+          videoUrl={videoUrl || null}
+          imageUrl={imageUrl || null}
+          galleryUrls={galleryUrls}
+        />
         {summary && (
           <p className="text-sm leading-relaxed text-slate-200 whitespace-pre-line">{summary}</p>
         )}
