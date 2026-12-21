@@ -26,15 +26,15 @@ export default function NewsComments({ postId }: { postId: string }) {
       try {
         const { data, error } = await supabase
           .from('news_comments')
-          .select('id, author_name, body, created_at')
-          .eq('post_id', postId)
+          .select('id, user_email, body, created_at')
+          .eq('news_id', postId)
           .order('created_at', { ascending: false });
 
         if (!error && Array.isArray(data) && active) {
           setComments(
             data.map((row: any) => ({
               id: String(row.id),
-              author: row.author_name ? `@${String(row.author_name).replace(/^@/, '')}` : '@reader',
+              author: row.user_email ? `@${String(row.user_email).split('@')[0].replace(/^@/, '')}` : '@reader',
               body: String(row.body || ''),
               created_at: String(row.created_at || ''),
             }))
@@ -84,8 +84,8 @@ export default function NewsComments({ postId }: { postId: string }) {
 
     try {
       const { error } = await supabase.from('news_comments').insert({
-        post_id: postId,
-        author_name: handle,
+        news_id: postId,
+        user_email: handle,
         body: trimmed,
       });
 
