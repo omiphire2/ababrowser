@@ -4,6 +4,37 @@ import { useEffect, useState } from 'react';
 import { ThumbsUp, ThumbsDown, Share2, Check, LogIn } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
+async function startArticleGoogleAuth(
+  setBusy?: (v: boolean) => void,
+  setMsg?: (m: string | null) => void
+) {
+  try {
+    setBusy?.(true);
+    setMsg?.(null);
+    const currentUrl =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}${window.location.pathname}${window.location.search}`
+        : undefined;
+    try {
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem(
+          'aba_auth_next',
+          `${window.location.pathname}${window.location.search}`
+        );
+      }
+    } catch {}
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: currentUrl ? { redirectTo: currentUrl } : undefined,
+    });
+    if (error) setMsg?.(error.message);
+  } catch (err: any) {
+    setMsg?.(err?.message || 'Could not start Google sign-in.');
+  } finally {
+    setBusy?.(false);
+  }
+}
+
 export default function NewsArticleActions({
   postId,
   title,
@@ -17,6 +48,7 @@ export default function NewsArticleActions({
   const [userId, setUserId] = useState<string | null>(null);
   const [authMsg, setAuthMsg] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -183,13 +215,15 @@ export default function NewsArticleActions({
       {authMsg && (
         <div className="flex items-center justify-between gap-2 rounded-xl border border-[#6e874c]/60 bg-[#121c0e] px-3.5 py-2 text-xs text-[#dce8cb]">
           <span>{authMsg}</span>
-          <a
-            href="/fast-browser"
-            className="inline-flex items-center gap-1 rounded-lg border border-[#6e874c]/80 bg-[#2f3e22] px-2.5 py-1 font-semibold text-white"
+          <button
+            type="button"
+            disabled={signingIn}
+            onClick={() => startArticleGoogleAuth(setSigningIn, setAuthMsg)}
+            className="inline-flex items-center gap-1 rounded-lg border border-[#6e874c]/80 bg-[#2f3e22] disabled:opacity-50 px-2.5 py-1 font-semibold text-white"
           >
             <LogIn className="h-3 w-3 text-[#c8e09e]" />
-            <span>Sign in</span>
-          </a>
+            <span>{signingIn ? 'Opening...' : 'Sign in'}</span>
+          </button>
         </div>
       )}
     </div>

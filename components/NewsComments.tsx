@@ -28,6 +28,37 @@ function formatAuthor(userEmail: any): string {
   return `@${String(userEmail).split('@')[0].replace(/^@/, '')}`;
 }
 
+async function startArticleGoogleAuth(
+  setBusy?: (v: boolean) => void,
+  setMsg?: (m: string | null) => void
+) {
+  try {
+    setBusy?.(true);
+    setMsg?.(null);
+    const currentUrl =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}${window.location.pathname}${window.location.search}`
+        : undefined;
+    try {
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem(
+          'aba_auth_next',
+          `${window.location.pathname}${window.location.search}`
+        );
+      }
+    } catch {}
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: currentUrl ? { redirectTo: currentUrl } : undefined,
+    });
+    if (error) setMsg?.(error.message);
+  } catch (err: any) {
+    setMsg?.(err?.message || 'Could not start Google sign-in.');
+  } finally {
+    setBusy?.(false);
+  }
+}
+
 export default function NewsComments({ postId }: { postId: string }) {
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [body, setBody] = useState('');
@@ -35,6 +66,7 @@ export default function NewsComments({ postId }: { postId: string }) {
   const [status, setStatus] = useState<string | null>(null);
   const [user, setUser] = useState<any>(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [signingIn, setSigningIn] = useState(false);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editBody, setEditBody] = useState('');
@@ -215,13 +247,15 @@ export default function NewsComments({ postId }: { postId: string }) {
       ) : !user ? (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-[#2b3b24] bg-[#070c06] p-3">
           <p className="text-xs text-[#b4c2a3]">Sign in to post a comment with your username.</p>
-          <a
-            href="/fast-browser"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#6e874c]/80 bg-[#2f3e22] hover:bg-[#3d522b] px-3.5 py-2 text-xs font-semibold text-white transition"
+          <button
+            type="button"
+            disabled={signingIn}
+            onClick={() => startArticleGoogleAuth(setSigningIn, setStatus)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#6e874c]/80 bg-[#2f3e22] hover:bg-[#3d522b] disabled:opacity-50 px-3.5 py-2 text-xs font-semibold text-white transition"
           >
             <LogIn className="h-3.5 w-3.5 text-[#c8e09e]" />
-            <span>Sign in</span>
-          </a>
+            <span>{signingIn ? 'Opening...' : 'Sign in'}</span>
+          </button>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-2.5">
