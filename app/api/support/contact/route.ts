@@ -22,6 +22,7 @@ export async function POST(req: Request) {
       sender_email: String(senderEmail || '').trim() || null,
       subject: String(subject || 'Admin Inquiry').trim() || 'Admin Inquiry',
       page_url: String(pageUrl || '').trim() || null,
+      chat_type: 'admin_support',
     };
 
     let { error } = await supabase.from('support_messages').insert({
