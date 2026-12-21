@@ -111,11 +111,16 @@ function PublicProfileContent() {
         ]);
 
         if (reqs?.status === 'accepted') setFriendStatus('accepted');
-        const { data: blk } = await supabase.from('blocked_users').select('id').eq('blocker_id', user.id).eq('blocked_user_id', prof.id).maybeSingle();
-        setIsBlocked(Boolean(blk));
         else if (reqs?.status === 'pending' && reqs.requester_id === user.id) setFriendStatus('pending_sent');
         else if (reqs?.status === 'pending' && reqs.recipient_id === user.id) setFriendStatus('pending_received');
         else setFriendStatus('none');
+        const { data: blk } = await supabase
+          .from('blocked_users')
+          .select('id')
+          .eq('blocker_id', user.id)
+          .eq('blocked_user_id', prof.id)
+          .maybeSingle();
+        setIsBlocked(Boolean(blk));
 
         setNotifEnabled(Boolean(sub?.enabled));
       }
