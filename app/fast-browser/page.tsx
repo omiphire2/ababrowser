@@ -317,6 +317,18 @@ function ChannelFeedRow({
   const [vote, setVote] = useState<'like' | 'dislike' | null>(null);
   const [likeCount, setLikeCount] = useState<number>(Number(item.likes_count ?? item.like_count ?? 0));
   const [dislikeCount, setDislikeCount] = useState<number>(Number(item.dislikes_count ?? item.dislike_count ?? 0));
+  const [commentCount, setCommentCount] = useState<number>(Number(item.comments_count ?? item.comment_count ?? 0));
+  useEffect(() => {
+    let active = true;
+    supabase
+      .from('news_comments')
+      .select('id', { count: 'exact', head: true })
+      .eq('news_id', String(item.id))
+      .then(({ count, error }) => {
+        if (!error && typeof count === 'number' && active) setCommentCount(count);
+      });
+    return () => { active = false; };
+  }, [item.id]);
   const toggleVote = (next: 'like' | 'dislike') => {
     if (vote === next) {
       setVote(null);
@@ -428,7 +440,7 @@ function ChannelFeedRow({
             className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium text-[#b4c2a3] hover:bg-[#162213] hover:text-white border border-transparent transition"
           >
             <MessageCircle className="h-4 w-4" />
-            <span>{Number(item.comments_count ?? item.comment_count ?? 0)}</span>
+            <span>{commentCount}</span>
           </Link>
 
           {canDelete && (
