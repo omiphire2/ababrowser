@@ -1,3 +1,4 @@
+import { notifyUserEvent } from '@/lib/notify';
 'use client';
 import LatestPostFollowButton from '@/components/LatestPostFollowButton';
 
@@ -157,6 +158,13 @@ function PublicProfileContent() {
       else {
         setFriendStatus('pending_sent');
         setMsg('Friend request sent!');
+        await notifyUserEvent({
+          kind: 'friend_request',
+          recipientId: target.id,
+          title: 'New friend request',
+          body: `${myProfile?.full_name || myProfile?.username || 'Someone'} sent you a friend request.`,
+          linkUrl: '/fast-browser/profile',
+        });
       }
     } else if (friendStatus === 'pending_received') {
       await supabase

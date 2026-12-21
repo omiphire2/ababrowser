@@ -1,4 +1,3 @@
-import { notifyUserEvent } from '@/lib/notify';
 import SiteFooter from '@/components/SiteFooter';
 import NewsArticleActions from '@/components/NewsArticleActions';
 import NewsMediaGallery from '@/components/NewsMediaGallery';

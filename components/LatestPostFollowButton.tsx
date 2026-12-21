@@ -1,3 +1,4 @@
+import { notifyUserEvent } from '@/lib/notify';
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -100,6 +101,13 @@ export default function LatestPostFollowButton({
         if (!error) {
           setFollowing(true);
           onChange?.(true);
+          await notifyUserEvent({
+            kind: 'follow_request',
+            recipientId: creatorId,
+            title: 'New follower',
+            body: 'Someone followed your profile.',
+            linkUrl: '/fast-browser/profile',
+          });
         }
       }
       await refresh(uid);

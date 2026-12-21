@@ -1,4 +1,5 @@
 'use client';
+import { notifyUserEvent, resolvePostAuthorId } from '@/lib/notify';
 
 import { useEffect, useState } from 'react';
 import { MessageCircle, Send, LogIn, Pencil, Trash2, Check, X } from 'lucide-react';
@@ -150,6 +151,23 @@ export default function NewsComments({ postId }: { postId: string }) {
     if (error) {
       setStatus(`Failed to post comment: ${error.message}`);
     } else if (data) {
+      try {
+        const { data: postRow } = await supabase
+          .from('news_posts')
+          .select('id, title, author_id, user_id, author_email')
+          .eq('id', postId)
+          .maybeSingle();
+        const authorId = await resolvePostAuthorId(postRow);
+        if (authorId && authorId !== user.id) {
+          await notifyUserEvent({
+            kind: 'comment',
+            recipientId: authorId,
+            title: 'New comment on your post',
+            body: `${username}: ${trimmed.slice(0, 140)}`,
+            linkUrl: `/fast-browser/news/${postId}#comments`,
+          });
+        }
+      } catch {}
       setComments((prev) => [
         {
           id: String(data.id),
