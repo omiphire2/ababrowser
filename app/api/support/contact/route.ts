@@ -20,6 +20,7 @@ export async function POST(req: Request) {
       user_id: userId || null,
       sender_name: String(senderName || '').trim() || null,
       sender_email: String(senderEmail || '').trim() || null,
+      sender_role: 'user',
       subject: String(subject || 'Admin Inquiry').trim() || 'Admin Inquiry',
       page_url: String(pageUrl || '').trim() || null,
       chat_type: 'admin_support',
