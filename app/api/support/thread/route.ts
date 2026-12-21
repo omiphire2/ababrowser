@@ -33,7 +33,24 @@ export async function GET(req: Request) {
 
     const { searchParams } = new URL(req.url);
     const inbox = searchParams.get('inbox') === '1';
+    const userSearch = (searchParams.get('users') || '').trim().replace(/^@/, '');
+    const isAdminView = searchParams.get('admin') === '1';
     const threadKeyParam = (searchParams.get('threadKey') || '').trim();
+
+    if (userSearch) {
+      if (!isAuthorizedAdmin(req)) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+      const safe = userSearch.replace(/[%_,]/g, '');
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, username, full_name, avatar_url')
+        .or(`username.ilike.%${safe}%,full_name.ilike.%${safe}%`)
+        .limit(12);
+
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ users: data || [] });
+    }
 
     if (inbox) {
       if (!isAuthorizedAdmin(req)) {
@@ -45,7 +62,7 @@ export async function GET(req: Request) {
         .select('*')
         .eq('chat_type', 'admin_support')
         .order('created_at', { ascending: false })
-        .limit(300);
+        .limit(400);
 
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
@@ -56,29 +73,43 @@ export async function GET(req: Request) {
           map.set(key, {
             thread_key: key,
             user_id: row.user_id ?? null,
-            sender_name: row.sender_name || 'User',
-            sender_email: row.sender_email || '',
+            sender_name: row.sender_role === 'admin' ? '' : row.sender_name || 'User',
+            sender_email: row.sender_role === 'admin' ? '' : row.sender_email || '',
             subject: row.subject || 'Admin Inquiry',
             last_message: row.message ?? row.body ?? '',
             last_sender_role: row.sender_role || 'user',
             last_at: row.created_at,
             unread_count: row.sender_role === 'admin' ? 0 : 1,
           });
-        } else if (row.sender_role !== 'admin') {
+        } else {
           const entry = map.get(key);
-          if (entry.last_sender_role !== 'admin') {
+          if (!entry.sender_name && row.sender_role !== 'admin' && row.sender_name) {
+            entry.sender_name = row.sender_name;
+          }
+          if (!entry.sender_email && row.sender_role !== 'admin' && row.sender_email) {
+            entry.sender_email = row.sender_email;
+          }
+          if (row.sender_role !== 'admin' && entry.last_sender_role !== 'admin') {
             entry.unread_count += 1;
           }
         }
       }
 
-      return NextResponse.json({ threads: Array.from(map.values()) });
+      const threads = Array.from(map.values()).map((t) => ({
+        ...t,
+        sender_name: t.sender_name || 'User',
+      }));
+
+      return NextResponse.json({ threads });
     }
 
-    const isAdmin = isAuthorizedAdmin(req) && Boolean(req.headers.get('x-admin-key'));
     let targetKey = threadKeyParam;
 
-    if (!isAdmin) {
+    if (isAdminView) {
+      if (!isAuthorizedAdmin(req)) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+    } else {
       const user = await getSignedInUser(req, supabase);
       if (!user) {
         return NextResponse.json({ error: 'Please sign in to view your messages.' }, { status: 401 });
@@ -121,7 +152,7 @@ export async function POST(req: Request) {
     }
 
     let threadKey = String(body?.threadKey || '').trim();
-    let userId: string | null = null;
+    let userId: string | null = body?.targetUserId || null;
     let senderName = 'User';
     let senderEmail: string | null = null;
 
