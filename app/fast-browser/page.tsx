@@ -1,4 +1,5 @@
 'use client';
+import BrandLogo from '@/components/BrandLogo';
 
 import SiteFooter from '@/components/SiteFooter';
 
