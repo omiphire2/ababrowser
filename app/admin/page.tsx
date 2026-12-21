@@ -1,4 +1,5 @@
 'use client';
+import AdminPushSender from '@/components/AdminPushSender';
 import BrandLogo from '@/components/BrandLogo';
 
 import SiteFooter from '@/components/SiteFooter';
@@ -283,6 +284,7 @@ export default function AdminDashboard() {
         )}
       </div>
           <SiteFooter />
-      </main>
+        <AdminPushSender posts={[]} />
+</main>
   );
 }
