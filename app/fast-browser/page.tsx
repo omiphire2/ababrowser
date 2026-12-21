@@ -329,18 +329,107 @@ function ChannelFeedRow({
       });
     return () => { active = false; };
   }, [item.id]);
-  const toggleVote = (next: 'like' | 'dislike') => {
-    if (vote === next) {
-      setVote(null);
-      if (next === 'like') setLikeCount((c) => Math.max(0, c - 1));
-      else setDislikeCount((c) => Math.max(0, c - 1));
-    } else {
-      if (vote === 'like') setLikeCount((c) => Math.max(0, c - 1));
-      if (vote === 'dislike') setDislikeCount((c) => Math.max(0, c - 1));
-      setVote(next);
-      if (next === 'like') setLikeCount((c) => c + 1);
-      else setDislikeCount((c) => c + 1);
-    }
+  const [voterKey, setVoterKey] = useState<string>('');
+  const [voterUserId, setVoterUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const newsId = String(item.id);
+    const localVoteKey = `aba_vote_${newsId}`;
+
+    const resolveVoterAndLoad = async () => {
+      let key = '';
+      let uid: string | null = null;
+      try {
+        const { data } = await supabase.auth.getUser();
+        if (data?.user?.id) {
+          uid = data.user.id;
+          key = `user:${data.user.id}`;
+        }
+      } catch {}
+
+      if (!key) {
+        try {
+          let anon = localStorage.getItem('aba_voter_anon_id');
+          if (!anon) {
+            anon = `anon_${Math.random().toString(36).slice(2, 12)}`;
+            localStorage.setItem('aba_voter_anon_id', anon);
+          }
+          key = `anon:${anon}`;
+        } catch {
+          key = 'anon:default';
+        }
+      }
+
+      if (!active) return;
+      setVoterKey(key);
+      setVoterUserId(uid);
+
+      try {
+        const { data: rows, error } = await supabase
+          .from('news_votes')
+          .select('voter_key, vote')
+          .eq('news_id', newsId);
+
+        if (!error && Array.isArray(rows) && active) {
+          let likes = 0;
+          let dislikes = 0;
+          let mine: 'like' | 'dislike' | null = null;
+          for (const r of rows) {
+            if (r.vote === 'like') likes += 1;
+            if (r.vote === 'dislike') dislikes += 1;
+            if (r.voter_key === key && (r.vote === 'like' || r.vote === 'dislike')) {
+              mine = r.vote;
+            }
+          }
+          setLikeCount(likes);
+          setDislikeCount(dislikes);
+          setVote(mine);
+          return;
+        }
+      } catch {}
+
+      try {
+        const saved = localStorage.getItem(localVoteKey);
+        if (active && (saved === 'like' || saved === 'dislike')) setVote(saved);
+      } catch {}
+    };
+
+    resolveVoterAndLoad();
+    return () => { active = false; };
+  }, [item.id]);
+
+  const toggleVote = async (next: 'like' | 'dislike') => {
+    const newsId = String(item.id);
+    const prevVote = vote;
+    const nextVote: 'like' | 'dislike' | null = prevVote === next ? null : next;
+
+    setVote(nextVote);
+    setLikeCount((c) => Math.max(0, c + (nextVote === 'like' ? 1 : 0) - (prevVote === 'like' ? 1 : 0)));
+    setDislikeCount((c) => Math.max(0, c + (nextVote === 'dislike' ? 1 : 0) - (prevVote === 'dislike' ? 1 : 0)));
+
+    try {
+      if (nextVote === null) localStorage.removeItem(`aba_vote_${newsId}`);
+      else localStorage.setItem(`aba_vote_${newsId}`, nextVote);
+    } catch {}
+
+    if (!voterKey) return;
+    try {
+      if (nextVote === null) {
+        await supabase.from('news_votes').delete().eq('news_id', newsId).eq('voter_key', voterKey);
+      } else {
+        await supabase.from('news_votes').upsert(
+          {
+            news_id: newsId,
+            voter_key: voterKey,
+            user_id: voterUserId,
+            vote: nextVote,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'news_id,voter_key' }
+        );
+      }
+    } catch {}
   };
   const [mediaIdx, setMediaIdx] = useState(0);
   const mediaList: Array<{ type: 'video' | 'image'; url: string }> = [];
@@ -364,6 +453,35 @@ function ChannelFeedRow({
 
   return (
     <article className="group relative overflow-hidden rounded-2xl border border-[#2b3b24] hover:border-[#6e874c] bg-[#080d07] transition shadow-lg shadow-black/40">
+      {/* Author header */}
+      {(() => {
+        const avatar =
+          authorProf?.avatar_url ||
+          item.author_avatar ||
+          item.avatar_url ||
+          item.profile_image ||
+          item.author_image ||
+          null;
+        const label = String(authorLabel || item.author_name || 'reporter').trim();
+        const handle = label.startsWith('@') ? label : `@${label.replace(/^@/, '')}`;
+        const content = (
+          <div className="flex items-center gap-2.5 border-b border-[#24321e] bg-[#0a1009] px-3.5 py-2.5">
+            {avatar ? (
+              <img
+                src={String(avatar)}
+                alt={handle}
+                className="h-7 w-7 rounded-full object-cover border border-[#6e874c]/60 bg-[#131d10]"
+              />
+            ) : (
+              <div className="flex h-7 w-7 items-center justify-center rounded-full border border-[#6e874c]/60 bg-[#2f3e22] text-xs font-bold text-[#c8e09e]">
+                {handle.replace(/^@/, '').slice(0, 1).toUpperCase() || 'R'}
+              </div>
+            )}
+            <span className="text-xs font-semibold text-[#dce8cb] truncate">{handle}</span>
+          </div>
+        );
+        return profileHref ? <Link href={profileHref}>{content}</Link> : content;
+      })()}
       {/* Auto-fit full media box (shows full image without cropping) */}
       <div className="relative w-full overflow-hidden bg-[#070c06]">
         <div className="relative flex w-full items-center justify-center">
