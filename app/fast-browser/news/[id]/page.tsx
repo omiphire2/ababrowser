@@ -1,3 +1,4 @@
+import NewsComments from '@/components/NewsComments';
 export const instant = false;
 import { connection } from 'next/server';
 import type { Metadata } from 'next';
@@ -180,6 +181,7 @@ export default async function NewsArticlePage({
         {summary && (
           <p className="text-sm leading-relaxed text-slate-200 whitespace-pre-line">{summary}</p>
         )}
+        <NewsComments postId={String(id)} />
       </article>
     </main>
   );
