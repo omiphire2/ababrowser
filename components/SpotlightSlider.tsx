@@ -113,22 +113,15 @@ export default function SpotlightSlider({
         >
           {slides.map((slide) => {
             const media = slide.image_url || (Array.isArray(slide.gallery_urls) ? slide.gallery_urls[0] : null);
-
             return (
               <div key={String(slide.id)} className="min-w-full relative">
-                <Link href={`/fast-browser/news/${slide.id}`} className="block relative h-64 sm:h-80 w-full bg-[#070c06]">
+                <Link href={`/fast-browser/news/${slide.id}`} className="flex h-64 sm:h-80 w-full items-center justify-center bg-[#070c06] relative">
                   {media ? (
-                    <img
-                      src={media}
-                      alt={slide.title || 'Spotlight post'}
-                      className="w-full h-full object-contain p-2"
-                    />
+                    <img src={media} alt={slide.title || 'Spotlight post'} className="max-h-full max-w-full object-contain p-2" />
                   ) : (
                     <div className="w-full h-full bg-gradient-to-br from-[#1b2b15] to-[#080d07]" />
                   )}
-
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
-
                   <div className="pointer-events-none absolute inset-x-3.5 bottom-3.5">
                     <h2 className="inline-block max-w-full rounded-xl bg-[#e8ede1]/95 px-3.5 py-2 text-sm sm:text-base font-extrabold leading-snug text-[#2f3e22] shadow-md backdrop-blur-sm line-clamp-2">
                       {slide.title}

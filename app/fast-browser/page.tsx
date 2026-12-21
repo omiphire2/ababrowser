@@ -6,24 +6,7 @@ import Link from 'next/link';
 import FeedPostControls from '@/components/FeedPostControls';
 import AdminSpotlightManager from '@/components/AdminSpotlightManager';
 import SpotlightSlider from '@/components/SpotlightSlider';
-import {
-  Calendar,
-  MapPin,
-  PlusCircle,
-  Newspaper,
-  Sparkles,
-  Clock,
-  Trash2,
-  BadgeCheck,
-  AlertCircle,
-  Images,
-  ChevronRight,
-  ChevronLeft,
-  Video,
-  Share2,
-  Check,
-  Flame,
-} from 'lucide-react';
+import { Calendar, MapPin, PlusCircle, Newspaper, Sparkles, Clock, Trash2, BadgeCheck, AlertCircle, Images, ChevronRight, ChevronLeft, Video, Share2, Check, Flame, ThumbsUp, ThumbsDown, MessageCircle } from 'lucide-react';
 
 function getProfileHref(item: any, authorProf: any) {
   if (!item?.author_id) return null;
@@ -331,6 +314,22 @@ function ChannelFeedRow({
   const authorLabel = getAuthorLabel(item, authorProf);
   const isCopied = copiedId === id;
   const [hiddenLocally, setHiddenLocally] = useState(false);
+  const [vote, setVote] = useState<'like' | 'dislike' | null>(null);
+  const [likeCount, setLikeCount] = useState<number>(Number(item.likes_count ?? item.like_count ?? 0));
+  const [dislikeCount, setDislikeCount] = useState<number>(Number(item.dislikes_count ?? item.dislike_count ?? 0));
+  const toggleVote = (next: 'like' | 'dislike') => {
+    if (vote === next) {
+      setVote(null);
+      if (next === 'like') setLikeCount((c) => Math.max(0, c - 1));
+      else setDislikeCount((c) => Math.max(0, c - 1));
+    } else {
+      if (vote === 'like') setLikeCount((c) => Math.max(0, c - 1));
+      if (vote === 'dislike') setDislikeCount((c) => Math.max(0, c - 1));
+      setVote(next);
+      if (next === 'like') setLikeCount((c) => c + 1);
+      else setDislikeCount((c) => c + 1);
+    }
+  };
   const photoCount = Math.max(
     Array.isArray(item.gallery_urls) ? item.gallery_urls.length : 0,
     item.image_url ? 1 : 0
@@ -340,32 +339,32 @@ function ChannelFeedRow({
 
   return (
     <article className="group relative overflow-hidden rounded-2xl border border-[#2b3b24] hover:border-[#6e874c] bg-[#080d07] transition shadow-lg shadow-black/40">
-      {/* Full-bleed background media box with title-only dark army green overlay */}
-      <div className="relative min-h-[220px] sm:min-h-[250px] w-full overflow-hidden bg-[#0c140a]">
-        <Link href={`/fast-browser/news/${item.id}`} className="block absolute inset-0">
+      {/* Auto-fit full media box (shows full image without cropping) */}
+      <div className="relative w-full overflow-hidden bg-[#070c06]">
+        <Link href={`/fast-browser/news/${item.id}`} className="flex w-full items-center justify-center">
           {item.video_url ? (
             <video
               src={item.video_url}
               muted
               playsInline
               preload="metadata"
-              className="h-full w-full object-cover"
+              className="w-full h-auto max-h-[520px] object-contain"
             />
           ) : item.image_url ? (
             <img
               src={item.image_url}
               alt={item.title}
-              className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+              className="w-full h-auto max-h-[520px] object-contain"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-[#131d10]">
+            <div className="flex h-48 w-full items-center justify-center bg-[#131d10]">
               <Newspaper className="h-10 w-10 text-[#697e4e]" />
             </div>
           )}
         </Link>
 
-        {/* Subtle scrim so the overlaid title stays framed */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
+        {/* Subtle bottom scrim */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
 
         {/* Optional compact media badge in top-right */}
         {(item.video_url || photoCount > 1) && (
@@ -392,31 +391,54 @@ function ChannelFeedRow({
         </div>
       </div>
 
-      {/* Clean single-row action bar: React + Share */}
+      {/* X-style single-row action bar: Like, Dislike, Comment, Delete, Share */}
       <div className="flex items-center justify-between gap-2 border-t border-[#24321e] bg-[#080d07] px-3 py-2.5">
-        <div className="flex items-center gap-2">
-          <a
-            href={`/fast-browser/news/${item.id}#reactions`}
-            onClick={(e) => {
-              const el = document.getElementById(`react-trigger-${id}`);
-              if (el instanceof HTMLElement) {
-                e.preventDefault();
-                el.click();
-              }
-            }}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#3d522b] bg-[#162213] hover:bg-[#22341d] px-3.5 py-1.5 text-xs font-semibold text-[#d7e5c5] transition"
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => toggleVote('like')}
+            aria-label="Like"
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium transition ${
+              vote === 'like'
+                ? 'bg-[#2f3e22] text-[#c8e09e] border border-[#6e874c]'
+                : 'text-[#b4c2a3] hover:bg-[#162213] hover:text-white border border-transparent'
+            }`}
           >
-            <span>React</span>
-          </a>
+            <ThumbsUp className="h-4 w-4" />
+            <span>{likeCount}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => toggleVote('dislike')}
+            aria-label="Dislike"
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium transition ${
+              vote === 'dislike'
+                ? 'bg-[#321717] text-[#f29b9b] border border-[#5c2b2b]'
+                : 'text-[#b4c2a3] hover:bg-[#162213] hover:text-white border border-transparent'
+            }`}
+          >
+            <ThumbsDown className="h-4 w-4" />
+            <span>{dislikeCount}</span>
+          </button>
+
+          <Link
+            href={`/fast-browser/news/${item.id}#comments`}
+            aria-label="Add comment"
+            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium text-[#b4c2a3] hover:bg-[#162213] hover:text-white border border-transparent transition"
+          >
+            <MessageCircle className="h-4 w-4" />
+            <span>{Number(item.comments_count ?? item.comment_count ?? 0)}</span>
+          </Link>
 
           {canDelete && (
             <button
               type="button"
               onClick={() => onDelete('news_posts', item.id)}
-              className="inline-flex items-center gap-1 rounded-full border border-[#5c2b2b] bg-[#211111] hover:bg-[#321717] px-3 py-1.5 text-xs font-medium text-[#f29b9b] transition"
+              aria-label="Delete"
+              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium text-[#f29b9b] hover:bg-[#321717] transition"
             >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>Delete</span>
+              <Trash2 className="h-4 w-4" />
             </button>
           )}
         </div>
@@ -425,7 +447,7 @@ function ChannelFeedRow({
           type="button"
           onClick={() => onShare(item)}
           aria-label="Share news"
-          className="inline-flex items-center gap-1.5 rounded-full border border-[#6e874c]/80 bg-[#2f3e22] hover:bg-[#3d522b] px-4 py-1.5 text-xs font-semibold text-white transition"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[#6e874c]/80 bg-[#2f3e22] hover:bg-[#3d522b] px-3.5 py-1.5 text-xs font-semibold text-white transition"
         >
           {isCopied ? <Check className="h-3.5 w-3.5 text-[#c8e09e]" /> : <Share2 className="h-3.5 w-3.5 text-[#c8e09e]" />}
           <span>{isCopied ? 'Copied' : 'Share'}</span>
