@@ -262,12 +262,12 @@ export default function FloatingNotifications() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="truncate text-xs font-bold text-white">{n.title}</p>
+                          <p className="break-words text-xs font-bold text-white">{n.title}</p>
                           {!n.is_read && (
                             <span className="h-2 w-2 shrink-0 rounded-full bg-[#9ec26b]" />
                           )}
                         </div>
-                        {n.body && <p className="mt-0.5 line-clamp-2 text-xs text-[#c8d8b7]">{n.body}</p>}
+                        {n.body && <p className="mt-0.5 break-words whitespace-pre-wrap text-xs text-[#c8d8b7]">{n.body}</p>}
                         <p className="mt-1 text-[10px] text-[#9cb575]">
                           {n.is_broadcast ? 'Admin Broadcast · ' : ''}
                           {new Date(n.created_at).toLocaleString()}

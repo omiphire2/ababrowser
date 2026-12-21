@@ -154,20 +154,38 @@ export default function NewsComments({ postId }: { postId: string }) {
       try {
         const { data: postRow } = await supabase
           .from('news_posts')
-          .select('id, title, author_id, user_id, author_email')
+          .select('id, title, author_id, user_id, creator_id, author_email')
           .eq('id', postId)
           .maybeSingle();
+
         const authorId = await resolvePostAuthorId(postRow);
         if (authorId && authorId !== user.id) {
-          await notifyUserEvent({
-            kind: 'comment',
-            recipientId: authorId,
-            title: 'New comment on your post',
-            body: `${username}: ${trimmed.slice(0, 140)}`,
-            linkUrl: `/fast-browser/news/${postId}#comments`,
-          });
+          const { data: sess } = await supabase.auth.getSession();
+          const accessToken = sess?.session?.access_token;
+          if (accessToken) {
+            const res = await fetch('/api/notifications', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${accessToken}`,
+              },
+              body: JSON.stringify({
+                kind: 'comment',
+                recipientId: authorId,
+                title: `New comment on "${postRow?.title || 'your post'}"`,
+                body: `${username}: ${trimmed}`,
+                linkUrl: `/fast-browser/news/${postId}#comments`,
+              }),
+            });
+            if (!res.ok) {
+              const errText = await res.text().catch(() => '');
+              console.warn('Comment notification failed:', res.status, errText);
+            }
+          }
         }
-      } catch {}
+      } catch (err) {
+        console.warn('Comment notification error:', err);
+      }
       setComments((prev) => [
         {
           id: String(data.id),
