@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Bell, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
-const CHOICE_KEY = 'aba_news_push_choice_v1';
+const SUBSCRIBED_KEY = 'aba_news_push_subscribed_v1';
 const DEVICE_KEY = 'aba_push_device_key_v1';
 
 function urlBase64ToUint8Array(base64String: string) {
@@ -30,19 +30,78 @@ export default function NewsPushPrompt() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(CHOICE_KEY);
-      if (!saved) {
-        const t = setTimeout(() => setOpen(true), 900);
-        return () => clearTimeout(t);
+    let active = true;
+
+    const checkSubscription = async () => {
+      try {
+        if (typeof window === 'undefined') return;
+
+        // If browser permission is not granted, treat as not subscribed
+        if (!('Notification' in window) || Notification.permission !== 'granted') {
+          localStorage.removeItem(SUBSCRIBED_KEY);
+          if (active) {
+            setTimeout(() => {
+              if (active) setOpen(true);
+            }, 600);
+          }
+          return;
+        }
+
+        if ('serviceWorker' in navigator && 'PushManager' in window) {
+          const reg = await navigator.serviceWorker.getRegistration('/sw-push.js');
+          const sub = reg ? await reg.pushManager.getSubscription() : null;
+          if (sub) {
+            localStorage.setItem(SUBSCRIBED_KEY, '1');
+            return;
+          }
+        }
+
+        localStorage.removeItem(SUBSCRIBED_KEY);
+        if (active) {
+          setTimeout(() => {
+            if (active) setOpen(true);
+          }, 600);
+        }
+      } catch {
+        if (active) setOpen(true);
       }
-    } catch {}
+    };
+
+    checkSubscription();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const persistChoice = async (optIn: boolean) => {
+  const handleDecline = async () => {
     setSaving(true);
     try {
-      localStorage.setItem(CHOICE_KEY, optIn ? 'yes' : 'no');
+      localStorage.removeItem(SUBSCRIBED_KEY);
+      const deviceKey = getDeviceKey();
+      const { data: authData } = await supabase.auth
+        .getUser()
+        .catch(() => ({ data: { user: null } }));
+
+      await fetch('/api/push/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          device_key: deviceKey,
+          user_id: authData?.user?.id ?? null,
+          platform: 'web',
+          opt_in: false,
+          subscription: null,
+        }),
+      }).catch(() => {});
+    } finally {
+      setSaving(false);
+      setOpen(false);
+    }
+  };
+
+  const handleAccept = async () => {
+    setSaving(true);
+    try {
       const deviceKey = getDeviceKey();
       const { data: authData } = await supabase.auth
         .getUser()
@@ -50,7 +109,9 @@ export default function NewsPushPrompt() {
       const userId = authData?.user?.id ?? null;
 
       let subJson: any = null;
-      if (optIn && 'serviceWorker' in navigator && 'PushManager' in window) {
+      let subscribed = false;
+
+      if ('serviceWorker' in navigator && 'PushManager' in window) {
         const perm = await Notification.requestPermission();
         if (perm === 'granted') {
           const reg = await navigator.serviceWorker.register('/sw-push.js');
@@ -64,6 +125,7 @@ export default function NewsPushPrompt() {
                 applicationServerKey: urlBase64ToUint8Array(vapidKey),
               }));
             subJson = sub.toJSON();
+            subscribed = Boolean(subJson?.endpoint);
           }
         }
       }
@@ -75,13 +137,23 @@ export default function NewsPushPrompt() {
           device_key: deviceKey,
           user_id: userId,
           platform: 'web',
-          opt_in: optIn,
+          opt_in: subscribed,
           subscription: subJson,
         }),
       });
-    } catch {} finally {
-      setSaving(false);
+
+      if (subscribed) {
+        localStorage.setItem(SUBSCRIBED_KEY, '1');
+        setOpen(false);
+      } else {
+        localStorage.removeItem(SUBSCRIBED_KEY);
+        setOpen(false);
+      }
+    } catch {
+      localStorage.removeItem(SUBSCRIBED_KEY);
       setOpen(false);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -104,7 +176,7 @@ export default function NewsPushPrompt() {
           </div>
           <button
             type="button"
-            onClick={() => persistChoice(false)}
+            onClick={handleDecline}
             className="text-slate-400 hover:text-white"
             aria-label="Close"
           >
@@ -116,7 +188,7 @@ export default function NewsPushPrompt() {
           <button
             type="button"
             disabled={saving}
-            onClick={() => persistChoice(true)}
+            onClick={handleAccept}
             className="rounded-xl bg-[#4d6834] hover:bg-[#5d7b40] px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
           >
             {saving ? 'Saving...' : 'Yes, Notify Me'}
@@ -124,7 +196,7 @@ export default function NewsPushPrompt() {
           <button
             type="button"
             disabled={saving}
-            onClick={() => persistChoice(false)}
+            onClick={handleDecline}
             className="rounded-xl border border-[#2c3d24] bg-[#070c06] hover:bg-[#141f10] px-3 py-2 text-xs font-semibold text-slate-200 disabled:opacity-50"
           >
             No Thanks
