@@ -339,131 +339,98 @@ function ChannelFeedRow({
   if (hiddenLocally) return null;
 
   return (
-    <article className="rounded-2xl border bg-[#080d07] border-[#24321e] hover:border-[#5a7341] p-3.5 space-y-3 transition">
-      <div className="flex items-start gap-3">
-        <Link
-          href={`/fast-browser/news/${item.id}`}
-          className="relative block w-28 h-20 sm:w-32 sm:h-24 rounded-xl overflow-hidden bg-black border border-[#2b3b24] shrink-0"
-        >
+    <article className="group relative overflow-hidden rounded-2xl border border-[#2b3b24] hover:border-[#6e874c] bg-[#080d07] transition shadow-lg shadow-black/40">
+      {/* Full-bleed background media box with title-only dark army green overlay */}
+      <div className="relative min-h-[220px] sm:min-h-[250px] w-full overflow-hidden bg-[#0c140a]">
+        <Link href={`/fast-browser/news/${item.id}`} className="block absolute inset-0">
           {item.video_url ? (
-            <>
-              <video
-                src={item.video_url}
-                muted
-                playsInline
-                preload="metadata"
-                className="w-full h-full object-contain p-0.5"
-              />
-              <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-black/85 text-[9px] font-semibold text-white border border-white/20">
-                <Video className="w-2.5 h-2.5" /> Clip
-              </span>
-            </>
+            <video
+              src={item.video_url}
+              muted
+              playsInline
+              preload="metadata"
+              className="h-full w-full object-cover"
+            />
           ) : item.image_url ? (
-            <>
-              <img
-                src={item.image_url}
-                alt={item.title}
-                className="w-full h-full object-contain p-0.5"
-              />
-              {photoCount > 1 && (
-                <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-black/85 text-[9px] font-semibold text-white border border-white/20">
-                  <Images className="w-2.5 h-2.5" /> {photoCount}
-                </span>
-              )}
-            </>
+            <img
+              src={item.image_url}
+              alt={item.title}
+              className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+            />
           ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <Newspaper className="w-5 h-5 text-[#697e4e]" />
+            <div className="flex h-full w-full items-center justify-center bg-[#131d10]">
+              <Newspaper className="h-10 w-10 text-[#697e4e]" />
             </div>
           )}
         </Link>
 
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              {profileHref ? (
-                <Link href={profileHref} className="shrink-0">
-                  <PosterIcon profile={authorProf} fallbackName={item.author_name} size="xl" />
-                </Link>
-              ) : (
-                <PosterIcon profile={authorProf} fallbackName={item.author_name} size="xl" />
-              )}
-              <div className="min-w-0">
-                {profileHref ? (
-                  <Link href={profileHref} className="text-sm font-extrabold text-white hover:underline truncate block">
-                    {authorLabel}
-                  </Link>
-                ) : (
-                  <span className="text-sm font-extrabold text-white truncate block">{authorLabel}</span>
-                )}
-                <div className="flex items-center gap-2 text-[11px] text-[#b4c2a3]">
-                  {isVerified ? (
-                    <span className="inline-flex items-center gap-0.5 text-[#a7c47b] font-medium">
-                      <BadgeCheck className="w-3 h-3" /> Verified
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-0.5 text-[#d9c27b] font-medium">
-                      <AlertCircle className="w-3 h-3" /> Unverified
-                    </span>
-                  )}
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="w-3 h-3" />
-                    {new Date(item.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                  </span>
-                </div>
-              </div>
-            </div>
+        {/* Subtle scrim so the overlaid title stays framed */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
 
-            <button
-              type="button"
-              onClick={() => onShare(item)}
-              aria-label="Share news"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#142012] hover:bg-[#20321d] border border-[#6e874c]/80 text-[11px] font-semibold text-white shrink-0 transition"
-            >
-              {isCopied ? <Check className="w-3.5 h-3.5 text-[#b5cf8a]" /> : <Share2 className="w-3.5 h-3.5 text-[#b5cf8a]" />}
-              <span>{isCopied ? 'Copied' : 'Share'}</span>
-            </button>
+        {/* Optional compact media badge in top-right */}
+        {(item.video_url || photoCount > 1) && (
+          <div className="pointer-events-none absolute top-3 right-3">
+            {item.video_url ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-[10px] font-semibold text-white border border-white/20 backdrop-blur-sm">
+                <Video className="h-3 w-3" /> Clip
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-[10px] font-semibold text-white border border-white/20 backdrop-blur-sm">
+                <Images className="h-3 w-3" /> {photoCount}
+              </span>
+            )}
           </div>
+        )}
 
-          <Link href={`/fast-browser/news/${item.id}`} className="block">
-            <h3 className="text-sm sm:text-base font-bold text-white leading-snug line-clamp-2">
+        {/* Title ONLY in dark army green */}
+        <div className="pointer-events-none absolute inset-x-3 bottom-3">
+          <Link href={`/fast-browser/news/${item.id}`} className="pointer-events-auto inline-block max-w-full">
+            <h3 className="inline-block rounded-xl bg-[#e8ede1]/95 px-3.5 py-2 text-sm sm:text-base font-extrabold leading-snug text-[#2f3e22] shadow-md backdrop-blur-sm line-clamp-2">
               {item.title}
             </h3>
           </Link>
-
-          <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px] text-[#b4c2a3]">
-            <div className="flex items-center gap-2 min-w-0">
-              {item.location && (
-                <span className="inline-flex items-center gap-0.5 text-[#c5d9a3] truncate">
-                  <MapPin className="w-3 h-3 shrink-0" /> {item.location}
-                </span>
-              )}
-              <Link
-                href={`/fast-browser/news/${item.id}`}
-                className="text-white hover:text-[#c8de9f] inline-flex items-center gap-0.5 font-medium shrink-0"
-              >
-                Read <ChevronRight className="w-3 h-3" />
-              </Link>
-            </div>
-
-            {canDelete && (
-              <button
-                type="button"
-                onClick={() => onDelete('news_posts', item.id)}
-                className="text-[#f29b9b] hover:text-white inline-flex items-center gap-0.5 shrink-0"
-              >
-                <Trash2 className="w-3 h-3" /> Delete
-              </button>
-            )}
-          </div>
         </div>
       </div>
-          <FeedPostControls
-        postId={id}
-        title={item.title || item.content || id}
-        authorHandle={authorLabel}
-        onHide={() => setHiddenLocally(true)}
-      />
+
+      {/* Clean single-row action bar: React + Share */}
+      <div className="flex items-center justify-between gap-2 border-t border-[#24321e] bg-[#080d07] px-3 py-2.5">
+        <div className="flex items-center gap-2">
+          <a
+            href={`/fast-browser/news/${item.id}#reactions`}
+            onClick={(e) => {
+              const el = document.getElementById(`react-trigger-${id}`);
+              if (el instanceof HTMLElement) {
+                e.preventDefault();
+                el.click();
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#3d522b] bg-[#162213] hover:bg-[#22341d] px-3.5 py-1.5 text-xs font-semibold text-[#d7e5c5] transition"
+          >
+            <span>React</span>
+          </a>
+
+          {canDelete && (
+            <button
+              type="button"
+              onClick={() => onDelete('news_posts', item.id)}
+              className="inline-flex items-center gap-1 rounded-full border border-[#5c2b2b] bg-[#211111] hover:bg-[#321717] px-3 py-1.5 text-xs font-medium text-[#f29b9b] transition"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Delete</span>
+            </button>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onShare(item)}
+          aria-label="Share news"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[#6e874c]/80 bg-[#2f3e22] hover:bg-[#3d522b] px-4 py-1.5 text-xs font-semibold text-white transition"
+        >
+          {isCopied ? <Check className="h-3.5 w-3.5 text-[#c8e09e]" /> : <Share2 className="h-3.5 w-3.5 text-[#c8e09e]" />}
+          <span>{isCopied ? 'Copied' : 'Share'}</span>
+        </button>
+      </div>
     </article>
   );
 }
