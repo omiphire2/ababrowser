@@ -1,6 +1,7 @@
 'use client';
 
 import SiteFooter from '@/components/SiteFooter';
+import ProfilePrivacyEditor from '@/components/ProfilePrivacyEditor';
 import BrandLogo from '@/components/BrandLogo';
 
 import { useEffect, useRef, useState } from 'react';
@@ -36,6 +37,7 @@ export default function ProfilePage() {
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [bio, setBio] = useState('');
+  const [hiddenFields, setHiddenFields] = useState<string[]>([]);
   const [xUrl, setXUrl] = useState('');
   const [instagramUrl, setInstagramUrl] = useState('');
   const [tiktokUrl, setTiktokUrl] = useState('');
@@ -188,6 +190,18 @@ export default function ProfilePage() {
         setAvatarUrl(profile?.avatar_url || u.user_metadata?.avatar_url || null);
         setBannerUrl(profile?.banner_url || null);
         setFaceUrl(profile?.face_verification_url || null);
+        if (Array.isArray((profile as any)?.hidden_profile_fields)) {
+          setHiddenFields((profile as any).hidden_profile_fields);
+        } else {
+          const { data: privRow } = await supabase
+            .from('profiles')
+            .select('hidden_profile_fields')
+            .eq('id', u.id)
+            .maybeSingle();
+          setHiddenFields(
+            Array.isArray(privRow?.hidden_profile_fields) ? privRow.hidden_profile_fields : []
+          );
+        }
         await loadSocialAndPosts(u.id);
       }
       setLoading(false);
@@ -599,6 +613,14 @@ export default function ProfilePage() {
                   <input placeholder="TikTok URL" value={tiktokUrl} onChange={(e) => setTiktokUrl(e.target.value)} className="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-2.5 text-sm" />
                   <input placeholder="YouTube URL" value={youtubeUrl} onChange={(e) => setYoutubeUrl(e.target.value)} className="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-2.5 text-sm" />
                 </div>
+
+                {user?.id && (
+                  <ProfilePrivacyEditor
+                    userId={user.id}
+                    initialHidden={hiddenFields}
+                    onSaved={(nextHidden) => setHiddenFields(nextHidden)}
+                  />
+                )}
 
                 <button
                   disabled={saving}
