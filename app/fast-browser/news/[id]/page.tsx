@@ -153,11 +153,12 @@ export default async function NewsArticlePage({
     const { supabase } = await import('@/lib/supabase');
     const { data } = await supabase
       .from('news_posts')
-      .select('id, title, content, image_url, gallery_urls, video_url, author_name, status')
+      .select('id, title, content, image_url, gallery_urls, video_url, author_name, status, views_count')
       .eq('id', id)
       .maybeSingle();
 
     if (data) {
+        viewsCount = Number((data as any)?.views_count ?? 0);
       if (data.title) title = String(data.title).trim();
       if (data.author_name) author = `@${String(data.author_name).replace(/^@/, '')}`;
       summary = String(data.content || '').trim();
