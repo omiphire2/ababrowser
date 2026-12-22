@@ -1,5 +1,6 @@
 import SiteFooter from '@/components/SiteFooter';
 import NewsArticleActions from '@/components/NewsArticleActions';
+import PostViewCounter from '@/components/PostViewCounter';
 import NewsMediaGallery from '@/components/NewsMediaGallery';
 import NewsComments from '@/components/NewsComments';
 export const instant = false;
@@ -48,7 +49,8 @@ export async function generateMetadata({
     try {
       const { data, error } = await supabase
         .from('news_posts')
-        .select('id, title, content, image_url, gallery_urls, video_url, author_name, status')
+        .select('id, title, content, image_url, gallery_urls, video_url, author_name, status, views_count')
+        viewsCount = Number((data as any)?.views_count ?? 0);
         .eq('id', id)
         .maybeSingle();
 
@@ -146,6 +148,7 @@ export default async function NewsArticlePage({
   let videoUrl = '';
   let galleryUrls: string[] = [];
 
+    let viewsCount = 0;
   try {
     const { supabase } = await import('@/lib/supabase');
     const { data } = await supabase
@@ -187,7 +190,15 @@ export default async function NewsArticlePage({
         {summary && (
           <p className="text-sm leading-relaxed text-slate-200 whitespace-pre-line">{summary}</p>
         )}
-        <NewsArticleActions postId={String(id)} title={title} />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+            <NewsArticleActions postId={String(id)} title={title} />
+            <PostViewCounter
+              postId={String(id)}
+              initialViews={viewsCount}
+              incrementOnMount
+              className="rounded-full border border-[#2b3b24] bg-[#0e170b] px-2.5 py-1 text-[#dce8cb]"
+            />
+          </div>
         <NewsComments postId={String(id)} />
       </article>
           <SiteFooter />
