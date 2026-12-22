@@ -25,14 +25,14 @@ export default function SiteFooter() {
     <footer className="mt-12 border-t border-[#24321e] bg-[#070c06] px-4 py-7 text-center overflow-hidden">
       <div className="mx-auto flex max-w-4xl flex-col items-center justify-center gap-4">
         <div
-          className="flex flex-nowrap items-end justify-center gap-0.5 sm:gap-1.5 pt-3 pb-1"
+          className="flex flex-nowrap items-end justify-center gap-1 sm:gap-2 pt-3 pb-1 rounded-2xl bg-[#0e190b]/80 px-2.5 py-2 ring-1 ring-[#3f622a]/50"
           aria-label="CHINGO"
         >
           {LETTERS.map((item, idx) => (
             <svg
               key={item.char}
               viewBox="0 0 50 74"
-              className="chingo-mascot h-14 w-9 sm:h-20 sm:w-14 select-none drop-shadow-[0_4px_10px_rgba(30,61,26,0.55)]"
+              className="chingo-mascot h-16 w-11 sm:h-20 sm:w-14 select-none drop-shadow-[0_4px_12px_rgba(132,204,22,0.32)]"
               style={{
                 animationName: item.anim,
                 animationDuration: '5.5s',
@@ -44,72 +44,68 @@ export default function SiteFooter() {
               aria-hidden="true"
             >
               <defs>
-                {/* Rugged woodland military camo tile */}
+                {/* Higher-contrast woodland camo tile so C, G, and inner counters read clearly */}
                 <pattern
                   id={`camo-${idx}`}
-                  width="28"
-                  height="28"
+                  width="26"
+                  height="26"
                   patternUnits="userSpaceOnUse"
                 >
-                  <rect width="28" height="28" fill="#3a4a2b" />
+                  <rect width="26" height="26" fill="#4d6b32" />
                   <path
-                    d="M-3 6 Q5 1 12 7 T26 5 L31 14 Q21 19 13 13 T-3 16 Z"
-                    fill="#232f1b"
+                    d="M-3 5 Q5 1 12 7 T25 5 L29 13 Q20 18 12 12 T-3 15 Z"
+                    fill="#2f4420"
                   />
                   <path
-                    d="M6 18 Q13 13 21 18 T30 23 L25 31 Q15 29 8 27 Z"
-                    fill="#55663b"
+                    d="M5 17 Q12 12 20 17 T29 22 L24 29 Q14 27 7 25 Z"
+                    fill="#6b8e3e"
                   />
-                  <ellipse cx="7" cy="24" rx="5.5" ry="3" fill="#171f12" />
-                  <ellipse cx="22" cy="9" rx="4.5" ry="2.6" fill="#6f784c" />
-                  <circle cx="15" cy="22" r="2.2" fill="#463f28" />
+                  <ellipse cx="7" cy="22" rx="4.5" ry="2.5" fill="#1e2d15" />
+                  <ellipse cx="20" cy="8" rx="4" ry="2.2" fill="#95b359" />
                 </pattern>
 
-                {/* Subtle torn/distressed edge mask for the letter body */}
+                {/* Light edge-only tear mask so C and G strokes stay intact */}
                 <mask id={`tear-${idx}`}>
                   <rect x="0" y="0" width="50" height="74" fill="black" />
                   <text
                     x="25"
                     y="45"
                     textAnchor="middle"
-                    fontSize="41"
+                    fontSize="42"
                     fontWeight="900"
                     fontFamily="system-ui, -apple-system, sans-serif"
                     fill="white"
                   >
                     {item.char}
                   </text>
-                  {/* Jagged rips / notches along the fabric */}
-                  <polygon points="9,16 14,19 10,22" fill="black" />
-                  <polygon points="39,27 34,30 40,33" fill="black" />
-                  <polygon points="15,43 18,39 21,45" fill="black" />
-                  <polygon points="33,42 36,38 38,44" fill="black" />
+                  <polygon points="8,15 12,17 9,19" fill="black" />
+                  <polygon points="41,38 37,40 41,42" fill="black" />
                 </mask>
               </defs>
 
               {/* Left & Right Camo Ears */}
-              <circle cx="8" cy="24" r="4.5" fill="#3a4a2b" stroke="#162012" strokeWidth="1.6" />
-              <circle cx="42" cy="24" r="4.5" fill="#3a4a2b" stroke="#162012" strokeWidth="1.6" />
-              <circle cx="8" cy="24" r="1.9" fill="#6f784c" />
-              <circle cx="42" cy="24" r="1.9" fill="#6f784c" />
+              <circle cx="8" cy="24" r="4.6" fill="#4d6b32" stroke="#a3e635" strokeWidth="1.2" />
+              <circle cx="42" cy="24" r="4.6" fill="#4d6b32" stroke="#a3e635" strokeWidth="1.2" />
+              <circle cx="8" cy="24" r="1.9" fill="#b7d977" />
+              <circle cx="42" cy="24" r="1.9" fill="#b7d977" />
 
               {/* Left Torn Sleeve + Hand */}
               <g className="chingo-arm-l">
                 <path
                   d="M 10 34 Q 3 30 4 22"
                   fill="none"
-                  stroke="#162012"
-                  strokeWidth="5"
+                  stroke="#182612"
+                  strokeWidth="5.2"
                   strokeLinecap="butt"
                 />
                 <path
                   d="M 10 34 Q 3 30 4 22"
                   fill="none"
-                  stroke="#3a4a2b"
-                  strokeWidth="2.8"
+                  stroke="#6b8e3e"
+                  strokeWidth="3"
                   strokeDasharray="5 1.5 3 1"
                 />
-                <circle cx="4" cy="21" r="3" fill="#55663b" stroke="#162012" strokeWidth="1.3" />
+                <circle cx="4" cy="21" r="3.1" fill="#8ca858" stroke="#182612" strokeWidth="1.3" />
               </g>
 
               {/* Right Torn Sleeve + Hand */}
@@ -117,72 +113,73 @@ export default function SiteFooter() {
                 <path
                   d="M 40 34 Q 47 30 46 22"
                   fill="none"
-                  stroke="#162012"
-                  strokeWidth="5"
+                  stroke="#182612"
+                  strokeWidth="5.2"
                   strokeLinecap="butt"
                 />
                 <path
                   d="M 40 34 Q 47 30 46 22"
                   fill="none"
-                  stroke="#3a4a2b"
-                  strokeWidth="2.8"
+                  stroke="#6b8e3e"
+                  strokeWidth="3"
                   strokeDasharray="5 1.5 3 1"
                 />
-                <circle cx="46" cy="21" r="3" fill="#55663b" stroke="#162012" strokeWidth="1.3" />
+                <circle cx="46" cy="21" r="3.1" fill="#8ca858" stroke="#182612" strokeWidth="1.3" />
               </g>
 
               {/* Legs & Frayed Combat Boots */}
-              <line x1="19" y1="48" x2="17" y2="62" stroke="#162012" strokeWidth="5.2" />
-              <line x1="19" y1="48" x2="17" y2="62" stroke="#232f1b" strokeWidth="2.8" strokeDasharray="6 1.5 4 1" />
-              <line x1="31" y1="48" x2="33" y2="62" stroke="#162012" strokeWidth="5.2" />
-              <line x1="31" y1="48" x2="33" y2="62" stroke="#232f1b" strokeWidth="2.8" strokeDasharray="6 1.5 4 1" />
+              <line x1="19" y1="48" x2="17" y2="62" stroke="#182612" strokeWidth="5.4" />
+              <line x1="19" y1="48" x2="17" y2="62" stroke="#4d6b32" strokeWidth="3" strokeDasharray="6 1.5 4 1" />
+              <line x1="31" y1="48" x2="33" y2="62" stroke="#182612" strokeWidth="5.4" />
+              <line x1="31" y1="48" x2="33" y2="62" stroke="#4d6b32" strokeWidth="3" strokeDasharray="6 1.5 4 1" />
               <path
                 d="M 10 60 L 21 60 L 22 66 L 11 66 Z"
-                fill="#182014"
-                stroke="#0b1009"
-                strokeWidth="1.2"
+                fill="#2b3d1e"
+                stroke="#a3e635"
+                strokeWidth="0.9"
               />
               <path
                 d="M 29 60 L 40 60 L 39 66 L 28 66 Z"
-                fill="#182014"
-                stroke="#0b1009"
-                strokeWidth="1.2"
+                fill="#2b3d1e"
+                stroke="#a3e635"
+                strokeWidth="0.9"
               />
+
+              {/* Crisp outline backing so C and G never disappear into the dark bg */}
+              <text
+                x="25"
+                y="45"
+                textAnchor="middle"
+                fontSize="42"
+                fontWeight="900"
+                fontFamily="system-ui, -apple-system, sans-serif"
+                fill="#1b2b14"
+                stroke="#bef264"
+                strokeWidth="2.4"
+                strokeLinejoin="round"
+              >
+                {item.char}
+              </text>
 
               {/* Torn Military Camo Letter Body */}
               <g mask={`url(#tear-${idx})`}>
                 <rect x="0" y="6" width="50" height="48" fill={`url(#camo-${idx})`} />
               </g>
-              <text
-                x="25"
-                y="45"
-                textAnchor="middle"
-                fontSize="41"
-                fontWeight="900"
-                fontFamily="system-ui, -apple-system, sans-serif"
-                fill="none"
-                stroke="#7d8a56"
-                strokeWidth="1.1"
-                strokeDasharray="7 2 3 2"
-                opacity="0.7"
-              >
-                {item.char}
-              </text>
 
               {/* Eyes */}
-              <circle cx="20" cy={item.eyeY} r="3.4" fill="#f3f4e6" stroke="#162012" strokeWidth="1.1" />
-              <circle cx="30" cy={item.eyeY} r="3.4" fill="#f3f4e6" stroke="#162012" strokeWidth="1.1" />
-              <circle cx="20.6" cy={item.eyeY} r="1.6" fill="#0d140b" />
-              <circle cx="30.6" cy={item.eyeY} r="1.6" fill="#0d140b" />
-              <circle cx="21.2" cy={item.eyeY - 0.7} r="0.6" fill="#ffffff" />
-              <circle cx="31.2" cy={item.eyeY - 0.7} r="0.6" fill="#ffffff" />
+              <circle cx="20" cy={item.eyeY} r="3.5" fill="#f7fee7" stroke="#162012" strokeWidth="1.2" />
+              <circle cx="30" cy={item.eyeY} r="3.5" fill="#f7fee7" stroke="#162012" strokeWidth="1.2" />
+              <circle cx="20.6" cy={item.eyeY} r="1.7" fill="#0b140a" />
+              <circle cx="30.6" cy={item.eyeY} r="1.7" fill="#0b140a" />
+              <circle cx="21.2" cy={item.eyeY - 0.7} r="0.65" fill="#ffffff" />
+              <circle cx="31.2" cy={item.eyeY - 0.7} r="0.65" fill="#ffffff" />
 
               {/* Mouth */}
               <path
                 d={item.smile}
                 fill="none"
-                stroke="#f3f4e6"
-                strokeWidth="1.8"
+                stroke="#f7fee7"
+                strokeWidth="2"
                 strokeLinecap="round"
               />
             </svg>
@@ -245,81 +242,81 @@ export default function SiteFooter() {
 
         @keyframes camoJump {
           0% {
-            opacity: 0;
-            transform: translate3d(-45px, 28px, 0) scale(0.5);
+            opacity: 0.25;
+            transform: translate3d(-32px, 22px, 0) scale(0.65);
           }
           14% {
             opacity: 1;
-            transform: translate3d(-12px, -22px, 0) scale(0.95, 1.12);
+            transform: translate3d(-10px, -18px, 0) scale(0.96, 1.1);
           }
           24% {
-            transform: translate3d(0, 2px, 0) scale(1.12, 0.88);
+            transform: translate3d(0, 2px, 0) scale(1.1, 0.9);
           }
           32% {
-            transform: translate3d(0, -6px, 0) scale(0.98, 1.04);
+            transform: translate3d(0, -5px, 0) scale(0.99, 1.03);
           }
           40%,
-          78% {
+          80% {
             opacity: 1;
             transform: translate3d(0, 0, 0) scale(1, 1);
           }
-          86% {
-            transform: translate3d(0, -10px, 0) scale(1.04);
+          88% {
+            transform: translate3d(0, -8px, 0) scale(1.03);
           }
           100% {
-            opacity: 0;
-            transform: translate3d(35px, 22px, 0) scale(0.6);
+            opacity: 0.25;
+            transform: translate3d(24px, 16px, 0) scale(0.75);
           }
         }
 
         @keyframes camoDive {
           0% {
-            opacity: 0;
-            transform: translate3d(0, -56px, 0) rotate(-18deg) scale(0.65);
+            opacity: 0.25;
+            transform: translate3d(0, -40px, 0) rotate(-14deg) scale(0.75);
           }
           16% {
             opacity: 1;
-            transform: translate3d(0, 6px, 0) rotate(8deg) scale(1.15, 0.82);
+            transform: translate3d(0, 5px, 0) rotate(6deg) scale(1.12, 0.86);
           }
           26% {
-            transform: translate3d(0, -10px, 0) rotate(-4deg) scale(0.94, 1.08);
+            transform: translate3d(0, -8px, 0) rotate(-3deg) scale(0.95, 1.06);
           }
           36%,
-          78% {
+          80% {
             opacity: 1;
             transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1);
           }
           88% {
             opacity: 1;
-            transform: translate3d(0, 4px, 0) scale(0.95);
+            transform: translate3d(0, 4px, 0) scale(0.96);
           }
           100% {
-            opacity: 0;
-            transform: translate3d(0, -48px, 0) rotate(14deg) scale(0.65);
+            opacity: 0.25;
+            transform: translate3d(0, -34px, 0) rotate(10deg) scale(0.75);
           }
         }
 
         @keyframes camoFlip {
           0% {
-            opacity: 0;
-            transform: translate3d(28px, -18px, 0) rotate(-360deg) scale(0.45);
+            opacity: 0.25;
+            transform: translate3d(20px, -14px, 0) rotate(-360deg) scale(0.65);
           }
           22% {
             opacity: 1;
-            transform: translate3d(0, 2px, 0) rotate(12deg) scale(1.08, 0.92);
+            transform: translate3d(0, 2px, 0) rotate(10deg) scale(1.06, 0.94);
           }
           34%,
-          78% {
+          80% {
             opacity: 1;
             transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1);
           }
           90% {
             opacity: 1;
-            transform: translate3d(0, -8px, 0) rotate(180deg) scale(0.85);
+            transform: translate3d(0, -6px, 0) rotate(180deg) scale(0.9);
           }
           100% {
-            opacity: 0;
-            transform: translate3d(-24px, -18px, 0) rotate(360deg) scale(0.45);
+            opacity: 0.25;
+            transform: translate3d(-18px, -14px, 0) rotate(360deg) scale(0.65);
           }
         }
       `}</style>
