@@ -8,57 +8,63 @@ const PRIVACY_POLICY_URL =
 const LETTERS = [
   {
     char: 'C',
-    anim: 'camoJump',
+    role: 'run',
+    anim: 'chingoRunC',
     delay: '0s',
     eyeX: 24,
-    eyeY: 24,
-    smile: 'M 21 34 Q 25 38 29 34',
-    path: 'M 36 16 C 31 11 17 11 14 23 C 12 33 17 44 27 44 C 32 44 35 42 37 39',
+    eyeY: 28,
+    smile: 'M 21 38 Q 25 42 29 38',
+    path: 'M 36 20 C 31 15 17 15 14 27 C 12 37 17 48 27 48 C 32 48 35 46 37 43',
   },
   {
     char: 'H',
-    anim: 'camoDive',
-    delay: '0.18s',
+    role: 'parachute',
+    anim: 'chingoDropH',
+    delay: '0.25s',
     eyeX: 25,
-    eyeY: 24,
-    smile: 'M 21 34 Q 25 37 29 34',
-    path: 'M 15 12 L 15 44 M 35 12 L 35 44 M 15 28 L 35 28',
+    eyeY: 28,
+    smile: 'M 21 38 Q 25 41 29 38',
+    path: 'M 15 16 L 15 48 M 35 16 L 35 48 M 15 32 L 35 32',
   },
   {
     char: 'I',
-    anim: 'camoFlip',
-    delay: '0.36s',
+    role: 'ninja',
+    anim: 'chingoNinjaI',
+    delay: '0.5s',
     eyeX: 25,
-    eyeY: 22,
-    smile: 'M 22 33 Q 25 36 28 33',
-    path: 'M 18 12 L 32 12 M 25 12 L 25 44 M 18 44 L 32 44',
+    eyeY: 26,
+    smile: 'M 22 37 Q 25 40 28 37',
+    path: 'M 18 16 L 32 16 M 25 16 L 25 48 M 18 48 L 32 48',
   },
   {
     char: 'N',
-    anim: 'camoJump',
-    delay: '0.54s',
+    role: 'run',
+    anim: 'chingoRunN',
+    delay: '0.75s',
     eyeX: 25,
-    eyeY: 23,
-    smile: 'M 21 34 Q 25 37 29 34',
-    path: 'M 15 44 L 15 13 L 35 44 L 35 13',
+    eyeY: 27,
+    smile: 'M 21 38 Q 25 41 29 38',
+    path: 'M 15 48 L 15 17 L 35 48 L 35 17',
   },
   {
     char: 'G',
-    anim: 'camoDive',
-    delay: '0.72s',
+    role: 'ninja',
+    anim: 'chingoNinjaG',
+    delay: '1s',
     eyeX: 25,
-    eyeY: 24,
-    smile: 'M 21 34 Q 25 38 29 34',
-    path: 'M 36 16 C 30 11 16 12 14 24 C 12 35 18 44 28 44 C 34 44 37 40 37 34 L 37 29 L 27 29',
+    eyeY: 28,
+    smile: 'M 21 38 Q 25 42 29 38',
+    path: 'M 36 20 C 30 15 16 16 14 28 C 12 39 18 48 28 48 C 34 48 37 44 37 38 L 37 33 L 27 33',
   },
   {
     char: 'O',
-    anim: 'camoFlip',
-    delay: '0.9s',
+    role: 'parachute',
+    anim: 'chingoDropO',
+    delay: '1.25s',
     eyeX: 25,
-    eyeY: 24,
-    smile: 'M 21 34 Q 25 38 29 34',
-    path: 'M 25 12 C 16 12 13 19 13 28 C 13 37 16 44 25 44 C 34 44 37 37 37 28 C 37 19 34 12 25 12 Z',
+    eyeY: 28,
+    smile: 'M 21 38 Q 25 42 29 38',
+    path: 'M 25 16 C 16 16 13 23 13 32 C 13 41 16 48 25 48 C 34 48 37 41 37 32 C 37 23 34 16 25 16 Z',
   },
 ] as const;
 
@@ -79,11 +85,11 @@ export default function SiteFooter() {
           {LETTERS.map((item, idx) => (
             <svg
               key={item.char}
-              viewBox="0 0 50 68"
-              className="chingo-mascot h-12 w-8 sm:h-14 sm:w-10 select-none"
+              viewBox="0 0 50 76"
+              className="chingo-mascot h-14 w-9 sm:h-16 sm:w-11 select-none overflow-visible"
               style={{
                 animationName: item.anim,
-                animationDuration: '5.5s',
+                animationDuration: '7s',
                 animationTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
                 animationIterationCount: 'infinite',
                 animationDelay: item.delay,
@@ -100,33 +106,67 @@ export default function SiteFooter() {
                 </linearGradient>
               </defs>
 
+              {/* Parachute canopy + lines for parachute letters */}
+              {item.role === 'parachute' && (
+                <g
+                  className="chingo-chute"
+                  style={{
+                    animationName: 'chuteFade',
+                    animationDuration: '7s',
+                    animationIterationCount: 'infinite',
+                    animationDelay: item.delay,
+                  }}
+                >
+                  <line x1="11" y1="-2" x2="18" y2="16" stroke="#b7d977" strokeWidth="0.9" strokeDasharray="2 1" />
+                  <line x1="25" y1="-4" x2="25" y2="16" stroke="#b7d977" strokeWidth="0.9" strokeDasharray="2 1" />
+                  <line x1="39" y1="-2" x2="32" y2="16" stroke="#b7d977" strokeWidth="0.9" strokeDasharray="2 1" />
+                  <path
+                    d="M 5 -1 Q 25 -16 45 -1 Q 35 -5 25 -1 Q 15 -5 5 -1 Z"
+                    fill="#4d6b32"
+                    stroke="#bef264"
+                    strokeWidth="1.1"
+                  />
+                </g>
+              )}
+
               {/* Hands & arms */}
-              <g className="chingo-arm-l">
+              <g
+                className="chingo-arm-l"
+                style={{ animationDelay: item.delay }}
+              >
                 <path
-                  d="M 14 29 L 5 23"
+                  d="M 14 33 L 5 27"
                   fill="none"
                   stroke="#6b8e3e"
                   strokeWidth="2.4"
                   strokeLinecap="round"
                 />
-                <circle cx="4.5" cy="22.5" r="2.2" fill="#95b359" stroke="#182612" strokeWidth="0.9" />
+                <circle cx="4.5" cy="26.5" r="2.2" fill="#95b359" stroke="#182612" strokeWidth="0.9" />
               </g>
-              <g className="chingo-arm-r">
+              <g
+                className="chingo-arm-r"
+                style={{ animationDelay: item.delay }}
+              >
                 <path
-                  d="M 36 29 L 45 23"
+                  d="M 36 33 L 45 27"
                   fill="none"
                   stroke="#6b8e3e"
                   strokeWidth="2.4"
                   strokeLinecap="round"
                 />
-                <circle cx="45.5" cy="22.5" r="2.2" fill="#95b359" stroke="#182612" strokeWidth="0.9" />
+                <circle cx="45.5" cy="26.5" r="2.2" fill="#95b359" stroke="#182612" strokeWidth="0.9" />
               </g>
 
               {/* Legs */}
-              <line x1="20" y1="45" x2="17" y2="61" stroke="#55663b" strokeWidth="2.5" strokeLinecap="round" />
-              <line x1="30" y1="45" x2="33" y2="61" stroke="#55663b" strokeWidth="2.5" strokeLinecap="round" />
-              <line x1="14" y1="61" x2="19" y2="61" stroke="#8ca858" strokeWidth="2.4" strokeLinecap="round" />
-              <line x1="31" y1="61" x2="36" y2="61" stroke="#8ca858" strokeWidth="2.4" strokeLinecap="round" />
+              <g
+                className={item.role === 'run' ? 'chingo-legs-run' : undefined}
+                style={{ animationDelay: item.delay }}
+              >
+                <line x1="20" y1="49" x2="17" y2="65" stroke="#55663b" strokeWidth="2.5" strokeLinecap="round" />
+                <line x1="30" y1="49" x2="33" y2="65" stroke="#55663b" strokeWidth="2.5" strokeLinecap="round" />
+                <line x1="14" y1="65" x2="19" y2="65" stroke="#8ca858" strokeWidth="2.4" strokeLinecap="round" />
+                <line x1="31" y1="65" x2="36" y2="65" stroke="#8ca858" strokeWidth="2.4" strokeLinecap="round" />
+              </g>
 
               {/* Slim skeleton alphabet letter with camo stroke */}
               <path
@@ -192,110 +232,236 @@ export default function SiteFooter() {
         }
 
         .chingo-arm-l {
-          transform-origin: 14px 29px;
-          animation: armWaveL 1.1s ease-in-out infinite alternate;
+          transform-origin: 14px 33px;
+          animation: armWaveL 0.65s ease-in-out infinite alternate;
         }
 
         .chingo-arm-r {
-          transform-origin: 36px 29px;
-          animation: armWaveR 1.1s ease-in-out infinite alternate;
+          transform-origin: 36px 33px;
+          animation: armWaveR 0.65s ease-in-out infinite alternate;
         }
 
-        @keyframes armWaveL {
+        .chingo-legs-run {
+          transform-origin: 25px 49px;
+          animation: legsSprint 0.28s ease-in-out infinite alternate;
+        }
+
+        @keyframes legsSprint {
           from {
-            transform: rotate(-12deg);
+            transform: rotate(-16deg);
           }
           to {
             transform: rotate(16deg);
           }
         }
 
-        @keyframes armWaveR {
+        @keyframes armWaveL {
           from {
-            transform: rotate(12deg);
-          }
-          to {
             transform: rotate(-16deg);
           }
-        }
-
-        @keyframes camoJump {
-          0% {
-            opacity: 0.25;
-            transform: translate3d(-24px, 16px, 0) scale(0.75);
-          }
-          14% {
-            opacity: 1;
-            transform: translate3d(-8px, -14px, 0) scale(0.96, 1.08);
-          }
-          24% {
-            transform: translate3d(0, 2px, 0) scale(1.08, 0.92);
-          }
-          32% {
-            transform: translate3d(0, -4px, 0) scale(0.99, 1.02);
-          }
-          40%,
-          80% {
-            opacity: 1;
-            transform: translate3d(0, 0, 0) scale(1, 1);
-          }
-          88% {
-            transform: translate3d(0, -6px, 0) scale(1.02);
-          }
-          100% {
-            opacity: 0.25;
-            transform: translate3d(18px, 12px, 0) scale(0.8);
+          to {
+            transform: rotate(20deg);
           }
         }
 
-        @keyframes camoDive {
-          0% {
-            opacity: 0.25;
-            transform: translate3d(0, -30px, 0) rotate(-12deg) scale(0.8);
+        @keyframes armWaveR {
+          from {
+            transform: rotate(16deg);
           }
-          16% {
+          to {
+            transform: rotate(-20deg);
+          }
+        }
+
+        /* Parachute canopy fades out once landed */
+        @keyframes chuteFade {
+          0%,
+          8% {
             opacity: 1;
-            transform: translate3d(0, 4px, 0) rotate(5deg) scale(1.09, 0.9);
+            transform: translate3d(0, 0, 0);
           }
           26% {
-            transform: translate3d(0, -6px, 0) rotate(-2deg) scale(0.96, 1.04);
+            opacity: 0.9;
+            transform: translate3d(0, -4px, 0);
           }
-          36%,
-          80% {
-            opacity: 1;
-            transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1);
-          }
-          88% {
-            opacity: 1;
-            transform: translate3d(0, 3px, 0) scale(0.97);
-          }
+          34%,
           100% {
-            opacity: 0.25;
-            transform: translate3d(0, -26px, 0) rotate(8deg) scale(0.8);
+            opacity: 0;
+            transform: translate3d(0, 8px, 0);
           }
         }
 
-        @keyframes camoFlip {
+        /* Run in from left edge to slot 1 (C) */
+        @keyframes chingoRunC {
           0% {
-            opacity: 0.25;
-            transform: translate3d(16px, -10px, 0) rotate(-360deg) scale(0.75);
+            opacity: 0;
+            transform: translate3d(-240px, 0, 0) skewX(-12deg);
+          }
+          20% {
+            opacity: 1;
+            transform: translate3d(-90px, -4px, 0) skewX(-10deg);
+          }
+          32% {
+            transform: translate3d(6px, 0, 0) skewX(6deg);
+          }
+          40%,
+          84% {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) skewX(0deg);
+          }
+          94% {
+            opacity: 0.4;
+            transform: translate3d(-120px, 0, 0) skewX(-10deg);
+          }
+          100% {
+            opacity: 0;
+            transform: translate3d(-240px, 0, 0) skewX(-12deg);
+          }
+        }
+
+        /* Run in from left edge to slot 4 (N) */
+        @keyframes chingoRunN {
+          0% {
+            opacity: 0;
+            transform: translate3d(-340px, 0, 0) skewX(-12deg);
           }
           22% {
             opacity: 1;
-            transform: translate3d(0, 2px, 0) rotate(8deg) scale(1.05, 0.95);
+            transform: translate3d(-120px, -4px, 0) skewX(-10deg);
           }
-          34%,
-          80% {
+          34% {
+            transform: translate3d(6px, 0, 0) skewX(6deg);
+          }
+          42%,
+          84% {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) skewX(0deg);
+          }
+          94% {
+            opacity: 0.4;
+            transform: translate3d(-160px, 0, 0) skewX(-10deg);
+          }
+          100% {
+            opacity: 0;
+            transform: translate3d(-340px, 0, 0) skewX(-12deg);
+          }
+        }
+
+        /* Parachute drop for H */
+        @keyframes chingoDropH {
+          0% {
+            opacity: 0;
+            transform: translate3d(-25px, -85px, 0) rotate(-6deg);
+          }
+          14% {
+            opacity: 1;
+            transform: translate3d(-10px, -46px, 0) rotate(5deg);
+          }
+          28% {
+            transform: translate3d(0, -14px, 0) rotate(-3deg);
+          }
+          36% {
+            transform: translate3d(0, 3px, 0) scale(1.08, 0.9);
+          }
+          44%,
+          84% {
             opacity: 1;
             transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1);
           }
-          90% {
-            opacity: 1;
-            transform: translate3d(0, -5px, 0) rotate(180deg) scale(0.92);
+          95% {
+            opacity: 0.2;
+            transform: translate3d(0, -65px, 0) rotate(-5deg);
           }
           100% {
-            opacity: 0.25;
-            transform: translate3d(-14px, -10px, 0) rotate(360deg) scale(0.75);
+            opacity: 0;
+            transform: translate3d(-25px, -85px, 0);
+          }
+        }
+
+        /* Parachute drop for O */
+        @keyframes chingoDropO {
+          0% {
+            opacity: 0;
+            transform: translate3d(25px, -85px, 0) rotate(6deg);
+          }
+          14% {
+            opacity: 1;
+            transform: translate3d(10px, -46px, 0) rotate(-5deg);
+          }
+          28% {
+            transform: translate3d(0, -14px, 0) rotate(3deg);
+          }
+          36% {
+            transform: translate3d(0, 3px, 0) scale(1.08, 0.9);
+          }
+          44%,
+          84% {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1);
+          }
+          95% {
+            opacity: 0.2;
+            transform: translate3d(0, -65px, 0) rotate(5deg);
+          }
+          100% {
+            opacity: 0;
+            transform: translate3d(25px, -85px, 0);
+          }
+        }
+
+        /* Ninja jump & flip for I */
+        @keyframes chingoNinjaI {
+          0% {
+            opacity: 0;
+            transform: translate3d(90px, 28px, 0) rotate(-360deg) scale(0.65);
+          }
+          18% {
+            opacity: 1;
+            transform: translate3d(24px, -38px, 0) rotate(-140deg) scale(0.95);
+          }
+          32% {
+            transform: translate3d(0, 4px, 0) rotate(8deg) scale(1.1, 0.88);
+          }
+          42%,
+          84% {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1);
+          }
+          95% {
+            opacity: 0.2;
+            transform: translate3d(50px, -24px, 0) rotate(180deg) scale(0.75);
+          }
+          100% {
+            opacity: 0;
+            transform: translate3d(90px, 28px, 0) rotate(360deg) scale(0.65);
+          }
+        }
+
+        /* Ninja jump & flip for G */
+        @keyframes chingoNinjaG {
+          0% {
+            opacity: 0;
+            transform: translate3d(-90px, 28px, 0) rotate(360deg) scale(0.65);
+          }
+          18% {
+            opacity: 1;
+            transform: translate3d(-24px, -38px, 0) rotate(140deg) scale(0.95);
+          }
+          32% {
+            transform: translate3d(0, 4px, 0) rotate(-8deg) scale(1.1, 0.88);
+          }
+          42%,
+          84% {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1);
+          }
+          95% {
+            opacity: 0.2;
+            transform: translate3d(-50px, -24px, 0) rotate(-180deg) scale(0.75);
+          }
+          100% {
+            opacity: 0;
+            transform: translate3d(-90px, 28px, 0) rotate(-360deg) scale(0.65);
           }
         }
       `}</style>
