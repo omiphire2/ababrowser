@@ -50,7 +50,6 @@ export async function generateMetadata({
       const { data, error } = await supabase
         .from('news_posts')
         .select('id, title, content, image_url, gallery_urls, video_url, author_name, status, views_count')
-        viewsCount = Number((data as any)?.views_count ?? 0);
         .eq('id', id)
         .maybeSingle();
 
