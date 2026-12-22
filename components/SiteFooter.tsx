@@ -1,10 +1,16 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+
 const PRIVACY_POLICY_URL =
   'https://docs.google.com/document/d/e/2PACX-1vTDQkJrtlSMFqvK8u-dIGomMRRR9JV8-ooovsNCKU9yf4EJ1QPm430ZzEDKfq31IjTIbyVxQSJQdQEX/pub';
 
 export default function SiteFooter() {
-  const year = new Date().getFullYear();
+  const [year, setYear] = useState(2026);
+
+  useEffect(() => {
+    setYear(new Date().getFullYear());
+  }, []);
 
   return (
     <footer className="mt-12 border-t border-[#24321e] bg-[#070c06] px-4 py-6 text-center">
