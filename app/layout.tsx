@@ -20,6 +20,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "ABA Browser",
   description: "Fast browsing, live news, and community shares on ababrowser.com.",
+  other: {
+    "google-adsense-account": "ca-pub-1698020902052743",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
