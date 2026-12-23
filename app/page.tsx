@@ -45,7 +45,7 @@ function HeaderAuthButton() {
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}`,
+        redirectTo: `${window.location.origin}/fast-browser/profile`,
       },
     });
   };
