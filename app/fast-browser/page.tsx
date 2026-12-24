@@ -1,4 +1,5 @@
 'use client';
+import { getSafeOAuthRedirect } from '@/lib/oauthRedirect';
 import PostViewCounter from '@/components/PostViewCounter';
 import { notifyUserEvent } from '@/lib/notify';
 import BrandLogo from '@/components/BrandLogo';
@@ -879,7 +880,7 @@ export default function FastBrowserPage() {
                         setMenuOpen(false);
                         await supabase.auth.signInWithOAuth({
                           provider: 'google',
-                          options: { redirectTo: `${window.location.origin}/fast-browser` },
+                          options: { redirectTo: getSafeOAuthRedirect('/fast-browser/profile') },
                         });
                       }}
                       className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-[#c5de9d] hover:bg-[#1c2b19] border-t border-[#24321e]"
